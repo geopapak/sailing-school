@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Πρωτότυπο: Στόχοι και πρόοδος</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#d9dee2;color:#17262f;font-family:"Segoe UI",system-ui,sans-serif}
+.review{padding:8px 12px;background:#17262f;color:#fff;font-size:13px}
+.review summary{cursor:pointer;min-height:32px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.review summary b{background:#ffd65a;color:#17262f;padding:2px 8px;border-radius:4px}
+.review .row{display:flex;flex-wrap:wrap;gap:12px;padding:8px 0}
+.review label{display:flex;gap:6px;align-items:center}
+.review select{font:inherit;min-height:32px;max-width:100%}
+.review p{margin:4px 0;max-width:80ch}
+#frame{margin:0 auto;width:100%}
+#app{--u:16px;container-type:inline-size;min-height:calc(100dvh - 48px);background:var(--bg);color:var(--ink);font-family:var(--font);font-size:calc(var(--u)*1.05);line-height:1.45;padding-bottom:env(safe-area-inset-bottom)}
+#app[data-size=l]{--u:20px}
+#app[data-size=xl]{--u:24px}
+/* one system, three token sets */
+#app{--bg:#e9f5f4;--sea:#bfe3e6;--deep:#0e5a6b;--card:#fff;--ink:#12313a;--soft:#3f5f68;--line:#9cc4c9;--act:#0e5a6b;--on:#fff;--hot:#c43d16;--go:#1c6b3a;--sail:#fff;--hull:#e0552b;--rad:22px;--bw:3px;--tap:56px;--font:ui-rounded,"Segoe UI",system-ui,sans-serif;--head:800}
+#app[data-band=kids]{--bg:#fff4d6;--sea:#9fdcec;--deep:#0b5f80;--line:#e3c67c;--act:#0b5f80;--sail:#fff}
+#app[data-band=teens]{--bg:#101b2d;--sea:#1b3350;--deep:#8fd8ff;--card:#182840;--ink:#f1f6fb;--soft:#b9c8da;--line:#3d567a;--act:#c8f04a;--on:#101b2d;--hot:#ff9a73;--go:#a7e36b;--sail:#f1f6fb;--hull:#ff8a5c;--rad:8px;--bw:2px;--tap:48px;--font:"Segoe UI",system-ui,sans-serif;--head:700}
+#app[data-band=adults]{--bg:#f6f4ee;--sea:#dce8ec;--deep:#1d3f5a;--card:#fffefb;--ink:#1a2730;--soft:#4c5b64;--line:#b7bfc2;--act:#1d3f5a;--on:#fff;--hot:#a2341a;--go:#2a6338;--sail:#fffefb;--hull:#8f4a2c;--rad:3px;--bw:1px;--tap:48px;--font:"Segoe UI",system-ui,sans-serif;--head:600}
+#app[data-band=adults] h1{font-family:Georgia,"Times New Roman",serif}
+.wrap{max-width:1080px;margin:0 auto;padding:16px}
+h1{font-size:calc(var(--u)*1.7);line-height:1.15;margin:8px 0 10px;font-weight:var(--head);text-wrap:balance;overflow-wrap:anywhere}
+h1:focus{outline:none}
+h2{font-size:calc(var(--u)*1.2);margin:0 0 6px;font-weight:var(--head)}
+p{margin:0 0 12px;max-width:62ch}
+.soft{color:var(--soft);font-size:calc(var(--u)*.92)}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+.btn{min-height:var(--tap);padding:8px 20px;border-radius:var(--rad);border:var(--bw) solid var(--act);background:var(--act);color:var(--on);font-weight:700;max-width:100%}
+.btn.alt{background:transparent;color:var(--act)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn[hidden]{display:none}
+:is(button,input,select,summary):focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.top .btn{min-height:var(--tap);padding:4px 14px}
+.ages{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);margin:16px 0}
+.age{text-align:left;padding:16px;border-radius:18px;border:3px solid var(--line);background:var(--card);min-height:88px;display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:center}
+.age strong{display:block;font-size:calc(var(--u)*1.35)}
+.age svg{width:72px;height:72px}
+.sea{background:var(--sea);border:var(--bw) solid var(--line);border-radius:var(--rad);display:block;width:100%;height:auto}
+.two{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.card{background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--rad);padding:16px;min-width:0}
+.isles{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.isle{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:center;text-align:left;min-height:88px;width:100%;background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--rad);padding:12px}
+.isle.open{border-color:var(--act);border-width:3px}
+.isle.later{border-style:dashed;background:transparent}
+.isle svg{width:64px;height:64px}
+.guide{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center}
+.guide svg{width:64px;height:72px}
+.guide p{margin:0}
+input[type=range]{width:100%;min-height:var(--tap);accent-color:var(--act)}
+.opts{display:grid;gap:10px;margin:12px 0}
+.opt{min-height:var(--tap);padding:10px 16px;text-align:left;border:max(2px,var(--bw)) solid var(--line);border-radius:var(--rad);background:var(--card);color:var(--ink);overflow-wrap:anywhere}
+.opt.ok{border-color:var(--go);border-width:3px}
+.opt.no{border-color:var(--hot);border-style:dashed;border-width:3px}
+.say{min-height:calc(var(--u)*3);font-weight:600}
+.tagp{font-size:calc(var(--u)*.8);border:1px solid var(--soft);border-radius:4px;padding:1px 6px;color:var(--soft);white-space:nowrap}
+.pad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pad .btn{min-height:64px;padding:6px;user-select:none;-webkit-user-select:none;touch-action:none;line-height:1.15;font-size:calc(var(--u)*.98)}
+.gybe{border:3px solid var(--hot);border-radius:var(--rad);padding:10px;margin-bottom:10px}
+.gybe .row{gap:8px}
+.gybe .btn{flex:1 1 90px;padding:6px 8px}
+.gybe .btn.done{background:var(--go);border-color:var(--go)}
+.meter{height:14px;border:2px solid var(--line);border-radius:7px;overflow:hidden;background:var(--card)}
+.meter i{display:block;height:100%;width:0;background:var(--act)}
+.big{font-size:calc(var(--u)*2.4);font-weight:800;font-variant-numeric:tabular-nums}
+.sw{width:56px;height:56px;border-radius:50%;border:2px solid var(--ink)}.sw[aria-pressed=true]{box-shadow:0 0 0 4px var(--bg),0 0 0 8px var(--act)}.pick{font:inherit;min-height:var(--tap);width:100%;padding:6px 10px;border:2px solid var(--line);border-radius:var(--rad);background:var(--card);color:var(--ink)}.can{list-style:none;padding:0;margin:0 0 12px}.can li{padding:8px 0;border-bottom:1px solid var(--line)}
+.goal{border-color:var(--act);border-width:3px;margin-bottom:16px}.can li.todo{color:var(--soft)}.isle[aria-pressed=true]{box-shadow:0 0 0 4px var(--hot)}.saved{font-size:calc(var(--u)*.85);color:var(--soft)}.warn{border:3px solid var(--hot);border-radius:var(--rad);padding:10px 14px}details.more summary{min-height:var(--tap);display:flex;align-items:center;font-weight:700;cursor:pointer}label.btn{display:inline-flex;align-items:center;cursor:pointer}label.btn input{position:absolute;opacity:0;width:1px;height:1px}label.btn:focus-within{outline:3px solid var(--hot);outline-offset:3px}
+.lbl{font:700 15px "Segoe UI",sans-serif;fill:var(--ink)}
+@container (min-width:640px){.ages{grid-template-columns:repeat(3,minmax(0,1fr))}.age{grid-template-columns:minmax(0,1fr);justify-items:start;align-content:start}.isles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (min-width:720px){.two{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}.wrap{padding:24px}}
+@keyframes flap{from{transform:scaleX(1)}to{transform:scaleX(-1)}}
+.flap{animation:flap .22s alternate infinite}
+@media (prefers-reduced-motion:reduce){.flap{animation:none}}
+</style>
+</head>
+<body>
+<details class="review">
+<summary><b>Πρωτότυπο</b> Δοκιμαστικό περιεχόμενο: δεν το έχει δει προπονητής</summary>
+<div class="row">
+<label>Ηλικία <select id="rBand"><option value="">επιλογή</option><option value="kids">8–12</option><option value="teens">13–17</option><option value="adults">18+</option></select></label>
+<label>Πλάτος <select id="rW"><option value="">πλήρες</option><option>320</option><option>390</option><option>768</option><option>1024</option></select></label>
+<label>Κείμενο <select id="rS"><option value="n">κανονικό</option><option value="l">μεγάλο</option><option value="xl">πολύ μεγάλο</option></select></label>
+<label>Αποθήκευση <select id="rF"><option value="">κανονική</option><option value="1">αποτυγχάνει</option></select></label>
+<label>Ημέρα <select id="rD"><option value="0">σήμερα</option><option value="4">μετά από 4 ημέρες</option></select></label>
+</div>
+<p>Στόχοι και πρόοδος πάνω στο πρωτότυπο του ανέμου. Η πρόοδος σώζεται στον browser αυτής της συσκευής μόνο, δεν στέλνεται πουθενά. Δοκίμασε: κάνε έναν στόχο, κλείσε τη σελίδα και άνοιξέ την ξανά.</p>
+</details>
+<div id="frame"><main id="app"></main></div>
+<script>
+'use strict';
+const QUESTIONS = [{"id":"K1a","band":"kids","c":1,"p":false,"q":"Ο βοριάς από πού έρχεται;","right":"Από τον βορρά","wrong":[["Από τον νότο","Κοντά! Ο άνεμος λέγεται όπως το μέρος από όπου έρχεται."]]},{"id":"K1b","band":"kids","c":1,"p":false,"q":"Η σημαία ανεμίζει προς τα δεξιά. Από πού φυσάει;","right":"Από αριστερά","wrong":[["Από δεξιά","Η σημαία δείχνει πού πηγαίνει ο άνεμος."]]},{"id":"K2a","band":"kids","c":2,"p":false,"q":"Η πλώρη δείχνει ακριβώς στον άνεμο. Τι κάνει το πανί;","right":"Τρεμοπαίζει","wrong":[["Φουσκώνει πολύ","Ο άνεμος περνά κι από τις δύο πλευρές και δεν το γεμίζει."]]},{"id":"K2b","band":"kids","c":2,"p":false,"q":"Κόλλησες με την πλώρη στον άνεμο. Προς τα πού στρέφεις;","right":"Στο πλάι, μακριά από τον άνεμο","wrong":[["Μένω ίσια και περιμένω","Στη νεκρή ζώνη το πανί δεν δίνει δύναμη. Όταν είσαι σταματημένος το τιμόνι δεν πιάνει· ο προπονητής σου θα σου δείξει πώς ξεκολλάς."]]},{"id":"K3a","band":"kids","c":3,"p":false,"q":"Ο άνεμος σε βρίσκει από το πλάι. Πώς πας;","right":"Πλάγια","wrong":[["Πρίμα","Πρίμα είναι όταν έρχεται από πίσω."],["Όρτσα","Όρτσα πας λοξά κόντρα."]]},{"id":"K3b","band":"kids","c":3,"p":false,"q":"Ο άνεμος έρχεται από πίσω σου. Πώς πας;","right":"Πρίμα","wrong":[["Όρτσα","Όρτσα πας λοξά κόντρα στον άνεμο."]]},{"id":"K4a","band":"kids","c":4,"p":false,"q":"Πας πρίμα. Πώς βάζεις το πανί;","right":"Ανοιχτό","wrong":[["Μαζεμένο","Ανοιχτό πιάνει περισσότερο άνεμο από πίσω."]]},{"id":"K4b","band":"kids","c":4,"p":false,"q":"Πας πλάγια και θέλεις να κόψεις. Τι κάνεις;","right":"Λασκάρω το πανί","wrong":[["Το μαζεύω πολύ","Έτσι το σκάφος γέρνει πιο πολύ."]]},{"id":"K4c","band":"kids","c":4,"p":true,"q":"Πας πρίμα και θέλεις να σταματήσεις. Τι κάνεις;","right":"Στρίβω σιγά σιγά προς τον άνεμο και λασκάρω","wrong":[["Μόνο λασκάρω","Πρίμα το πανί συνεχίζει να σπρώχνει."]]},{"id":"K5a","band":"kids","c":5,"p":false,"q":"Στην αναστροφή τι περνά μέσα από τον άνεμο;","right":"Η πλώρη (μπροστά)","wrong":[["Η πρύμνη (πίσω)","Αυτό είναι η υποστροφή."]]},{"id":"K5b","band":"kids","c":5,"p":false,"q":"Η μάτσα ετοιμάζεται να περάσει. Τι κάνεις;","right":"Σκύβω","wrong":[["Σηκώνομαι να δω","Η μάτσα περνά γρήγορα και μπορεί να σε χτυπήσει."]]},{"id":"T1a","band":"teens","c":1,"p":false,"q":"Ο καπνός πηγαίνει προς τα ανατολικά. Τι άνεμος φυσάει;","right":"Δυτικός","wrong":[["Ανατολικός","Ο άνεμος ονομάζεται από την προέλευσή του."],["Βόρειος","Τότε ο καπνός θα πήγαινε νότια."]]},{"id":"T1b","band":"teens","c":1,"p":false,"q":"Σημαία στην παραλία και κυματάκια δεν συμφωνούν. Τι κάνεις;","right":"Κοιτώ και τρίτο σημάδι, κοντά στο σκάφος","wrong":[["Εμπιστεύομαι μόνο τη σημαία","Κτίρια και δέντρα στρίβουν τον άνεμο."],["Διαλέγω στην τύχη","Ένα ακόμη σημάδι βοηθά να λυθεί η απορία."]]},{"id":"T2a","band":"teens","c":2,"p":false,"q":"Μαζεύεις το πανί, αλλά συνεχίζει να παίζει και το σκάφος σταματά. Γιατί;","right":"Είσαι μέσα στη νεκρή ζώνη","wrong":[["Το πανί είναι μικρό","Το πρόβλημα είναι η γωνία."],["Φυσάει πολύ","Και με λίγο άνεμο το ίδιο θα γινόταν."]]},{"id":"T2b","band":"teens","c":2,"p":false,"q":"Ο στόχος είναι 20° από τον άνεμο. Πας κατευθείαν;","right":"Όχι, πηγαίνω με ζιγκ-ζαγκ","wrong":[["Ναι, με μαζεμένο πανί","Οι 20° είναι μέσα στη νεκρή ζώνη."],["Ναι, με ανοιχτό πανί","Το πανί θα παίζει."]]},{"id":"T3a","band":"teens","c":3,"p":false,"q":"Ο άνεμος έρχεται λοξά από πίσω. Ποια πλεύση είναι;","right":"Δευτερόπρυμα","wrong":[["Όρτσα","Στα όρτσα έρχεται λοξά από μπροστά."],["Πλαγιοδρομία","Εκεί έρχεται από το πλάι."]]},{"id":"T3b","band":"teens","c":3,"p":false,"q":"Από όρτσα στρίβεις μακριά από τον άνεμο ώσπου να σε βρει από το πλάι. Πού έφτασες;","right":"Πλαγιοδρομία","wrong":[["Πρίμα","Θέλει κι άλλη στροφή."],["Νεκρή ζώνη","Αυτή είναι προς την άλλη μεριά."]]},{"id":"T4a","band":"teens","c":4,"p":false,"q":"Σε πλαγιοδρομία, πώς βρίσκεις αν το πανί είναι πολύ μαζεμένο;","right":"Λασκάρω ώσπου να παίξει λίγο, μετά μαζεύω μόλις να σταματήσει","wrong":[["Το μαζεύω όσο πάει","Χάνεις ταχύτητα και γέρνεις."],["Δεν μπορώ να το βρω","Το παίξιμο είναι το σημάδι σου."]]},{"id":"T4b","band":"teens","c":4,"p":true,"q":"Πας πρίμα και πρέπει να σταματήσεις. Αρκεί να λασκάρεις;","right":"Όχι, στρίβω σταδιακά προς τον άνεμο και λασκάρω","wrong":[["Ναι","Στα πρίμα το πανί είναι ήδη ανοιχτό και σπρώχνει."],["Ναι, αν φυσάει λίγο","Και πάλι θα συνεχίσεις."]]},{"id":"T5a","band":"teens","c":5,"p":false,"q":"Στην υποστροφή ποιο μέρος περνά από τον άνεμο;","right":"Η πρύμνη","wrong":[["Η πλώρη","Αυτό είναι η αναστροφή."],["Κανένα","Κάποιο περνά, αλλιώς δεν αλλάζεις πλευρά."]]},{"id":"T5b","band":"teens","c":5,"p":true,"q":"Ποιο κάνεις πρώτο πριν από υποστροφή;","right":"Προειδοποιώ και ελέγχω τον χώρο","wrong":[["Στρίβω απότομα","Η μάτσα περνά απότομα."],["Αφήνω ελεύθερη τη σκότα","Θέλει έλεγχο ώσπου να περάσει, και αμέσως μετά ελεγχόμενο λασκάρισμα."]]},{"id":"T5c","band":"teens","c":5,"p":true,"q":"Πας πρίμα και ο άνεμος περνά στην πλευρά του πανιού. Τι μπορεί να γίνει;","right":"Ακούσια υποστροφή","wrong":[["Το σκάφος σταματά","Στα πρίμα το πανί συνεχίζει να σπρώχνει."],["Τίποτα, το πανί είναι ήδη ανοιχτό","Ο άνεμος μπορεί να το πιάσει από πίσω και να περάσει τη μάτσα."]]},{"id":"A1a","band":"adults","c":1,"p":false,"q":"Το σκάφος κινείται. Τι δείχνει ο ανεμοδείκτης στο κατάρτι;","right":"Τον φαινόμενο άνεμο","wrong":[["Τον πραγματικό","Προστίθεται η κίνηση του σκάφους."],["Το ρεύμα","Δείχνει ροή αέρα."]]},{"id":"A1b","band":"adults","c":1,"p":false,"q":"Άνεμος 270°. Τι σημαίνει;","right":"Πνέει από τη δύση","wrong":[["Πνέει προς τη δύση","Η διεύθυνση δηλώνει προέλευση."],["Πνέει από την ανατολή","Αυτό είναι 090°."]]},{"id":"A2a","band":"adults","c":2,"p":false,"q":"Τι καθορίζει το εύρος της νεκρής ζώνης;","right":"Σκάφος, πανιά και συνθήκες","wrong":[["Μόνο η ένταση","Επηρεάζει, αλλά όχι μόνη της."],["Είναι πάντα 45°","Το 45° είναι μόνο χονδρικός κανόνας."]]},{"id":"A2b","band":"adults","c":2,"p":true,"q":"Το σκάφος σταμάτησε στη νεκρή ζώνη (κατάορτσα) και αρχίζει να κινείται προς τα πίσω. Τι ισχύει για το πηδάλιο;","right":"Επενεργεί αντίστροφα","wrong":[["Όπως πριν","Η ροή στο πηδάλιο έχει αντιστραφεί: η πλώρη στρίβει προς την πλευρά που σπρώχνετε τη λαγουδέρα."],["Δεν επενεργεί ποτέ","Με όπισθεν κίνηση επενεργεί."]]},{"id":"A3a","band":"adults","c":3,"p":false,"q":"Ο άνεμος έρχεται από τη δεξιά πλευρά. Πλέετε…","right":"Δεξήνεμοι","wrong":[["Αριστερήνεμοι","Αυτό ισχύει όταν έρχεται από αριστερά."],["Κατάπρυμα","Αυτό δηλώνει άνεμο από πίσω."]]},{"id":"A3b","band":"adults","c":3,"p":false,"q":"Ξεκινάτε όρτσα και ποδίζετε συνεχώς. Ποια σειρά συναντάτε;","right":"Πλαγιοδρομία, δευτερόπρυμα, πρίμα","wrong":[["Δευτερόπρυμα, πλαγιοδρομία, πρίμα","Η πλαγιοδρομία είναι πιο κοντά στα όρτσα."],["Νεκρή ζώνη, πρίμα","Η νεκρή ζώνη είναι προσήνεμα."]]},{"id":"A4a","band":"adults","c":4,"p":false,"q":"Σε πλαγιοδρομία το σκάφος γέρνει πολύ και αργεί. Πρώτη δοκιμή;","right":"Λασκάρω σκότα","wrong":[["Μαζεύω","Αυξάνει κλίση και αντίσταση."],["Ποδίζω χωρίς να λασκάρω","Το πανί μένει υπερβολικά μαζεμένο."]]},{"id":"A4b","band":"adults","c":4,"p":false,"q":"Πότε δεν αρκεί να λασκάρετε για να σταματήσει το σκάφος;","right":"Στα πρίμα","wrong":[["Στα όρτσα","Εκεί το πανί παίζει όταν λασκάρει."],["Στην πλαγιοδρομία","Εκεί συνήθως το πανί μπορεί να παίξει."]]},{"id":"A5a","band":"adults","c":5,"p":false,"q":"Γιατί το ζιγκ-ζαγκ φτάνει προσήνεμα;","right":"Κάθε σκέλος κερδίζει κάτι προς τον άνεμο","wrong":[["Το ρεύμα βοηθά πάντα","Δεν είναι δεδομένο."],["Περνά από τη νεκρή ζώνη με τα πανιά","Τη διασχίζει μόνο με τη φόρα της αναστροφής."]]},{"id":"A5b","band":"adults","c":5,"p":true,"q":"Δυνατός άνεμος, πρίμα, αρχάριο πλήρωμα, ανάγκη αλλαγής πλευράς. Συνετή επιλογή;","right":"Ορτσάρω σταδιακά, ρυθμίζοντας σκότα, και κάνω αναστροφή, αν υπάρχει χώρος","wrong":[["Απότομη υποστροφή","Κίνδυνος χτυπήματος και ζημιάς."],["Υποστροφή με ελεύθερη σκότα","Η μάτσα περνά ανεξέλεγκτα."]]},{"id":"A5c","band":"adults","c":5,"p":true,"q":"Πλέετε κατάπρυμα. Ποιο σημάδι προειδοποιεί για ακούσια υποστροφή;","right":"Ο άνεμος έρχεται πια από την πλευρά του πανιού","wrong":[["Ο άνεμος έρχεται από την προσήνεμη πλευρά","Αυτό είναι το κανονικό, το πανί μένει στη θέση του."],["Μειώνεται ο φαινόμενος άνεμος","Στα πρίμα μειώνεται έτσι κι αλλιώς."]]}];
+const $ = (s, r = document) => r.querySelector(s);
+const app = $('#app');
+const COLS = [['Λευκό', '#ffffff'], ['Κίτρινο', '#ffd23f'], ['Κοραλί', '#ff8a70'], ['Πράσινο', '#8fd694'], ['Γαλάζιο', '#7cc6fe'], ['Λιλά', '#c9a7eb']], NAMES = ['Γλάρος', 'Δελφίνι', 'Κύμα', 'Αστέρι', 'Μελτέμι', 'Ορίζοντας'];
+const SKILLS = ['steer', 'trim', 'tack', 'gybe', 'route'], WHEN = ['Χωρίς προθεσμία', 'Πριν από το πρώτο μου μάθημα', 'Πριν από τις διακοπές'];
+const fresh = () => ({ id: '', band: '', brief: true, round: 0, skills: new Set(), best: 0, sail: '#ffffff', name: 'Γλάρος', sound: false, zone: false, known: {}, goals: [], reached: [], ready: false, updated: 0 });
+const S = fresh();
+let dayShift = 0; const now = () => Date.now() + dayShift * 864e5;
+/* ---------- progress store: one versioned record, every value whitelisted ---------- */
+const KEY = 'sailing-school-proto', VER = 1, MAX = 6, DUE = 3 * 864e5;
+const num = v => Number.isFinite(v) && v > 0 ? v : 0;
+function clean(p) {
+  if (!p || typeof p !== 'object' || typeof p.id !== 'string' || !/^[0-9a-f-]{36}$/.test(p.id)) return null;
+  const o = fresh(); o.id = p.id; o.ready = true;
+  o.band = ['kids', 'teens', 'adults'].includes(p.band) ? p.band : ''; o.brief = p.brief !== false; o.sound = p.sound === true; o.zone = p.zone === true;
+  o.round = Math.floor(num(p.round)) % 1000; o.best = num(p.best); o.updated = num(p.updated);
+  if (COLS.some(c => c[1] === p.sail)) o.sail = p.sail; if (NAMES.includes(p.name)) o.name = p.name;
+  o.skills = new Set((Array.isArray(p.skills) ? p.skills : []).filter(k => SKILLS.includes(k)));
+  for (const c of [1, 2, 3, 4, 5]) { const k = p.known && p.known[c]; if (k && typeof k === 'object') o.known[c] = { ok: k.ok === true, ever: k.ever === true, at: num(k.at) }; }
+  const ids = GOALS.map(g => g.id);
+  o.goals = (Array.isArray(p.goals) ? p.goals : []).filter(g => g && ids.includes(g.id)).slice(0, 2).map(g => ({ id: g.id, when: WHEN.includes(g.when) ? g.when : WHEN[0] }));
+  o.reached = ids.filter(i => Array.isArray(p.reached) && p.reached.includes(i));
+  return o;
+}
+const plain = p => ({ ...p, skills: [...p.skills] });
+function merge(a, b) {
+  const n = a.updated >= b.updated ? a : b, o = { ...n, zone: a.zone || b.zone, skills: new Set([...a.skills, ...b.skills]), reached: [...new Set([...a.reached, ...b.reached])], known: {} };
+  for (const c of [1, 2, 3, 4, 5]) { const x = a.known[c], y = b.known[c]; if (x || y) { const l = !y || (x && x.at >= y.at) ? x : y; o.known[c] = { ...l, ever: !!((x && x.ever) || (y && y.ever)) }; } }
+  o.best = a.best && b.best ? Math.min(a.best, b.best) : a.best || b.best; return o;
+}
+/* returns null when the text is not ours, 'newer' when it comes from a later version */
+function parse(text) {
+  if (text.length > 2e5) return null;
+  let d; try { d = JSON.parse(text); } catch { return null; }
+  if (!d || d.app !== KEY || !Number.isInteger(d.v) || !Array.isArray(d.boats)) return null;
+  if (d.v > VER) return 'newer';
+  return d.boats.slice(0, MAX).map(clean).filter(Boolean);
+}
+const pack = list => JSON.stringify({ app: KEY, v: VER, boats: list.map(plain) });
+let failing = false, saveState = { ok: true, at: 0 }, rescue = '', mem = [];
+function read() {
+  if (failing) return mem;
+  let raw; try { raw = localStorage.getItem(KEY); } catch { return mem; }
+  if (raw === null) return [];
+  const l = parse(raw);
+  if (l === 'newer') { rescue = 'newer'; return mem; }
+  if (!l) { try { localStorage.setItem(KEY + '-broken', raw); localStorage.removeItem(KEY); } catch { } rescue = 'broken'; return []; }
+  return l;
+}
+function write(list) {
+  mem = list;
+  if (rescue === 'newer') { saveState = { ok: false, at: saveState.at }; return; }
+  try { if (failing) throw 0; localStorage.setItem(KEY, pack(list)); saveState = { ok: true, at: Date.now() }; } catch { saveState = { ok: false, at: saveState.at }; }
+}
+function save() {
+  if (!S.id || !S.ready) return;
+  S.updated = Date.now();
+  const list = read(), old = list.find(b => b.id === S.id), me = clean(plain(S));
+  if (old) { const m = merge(me, old); S.skills = m.skills; S.known = m.known; S.reached = m.reached; S.zone = m.zone; S.best = m.best; }
+  write([clean(plain(S)), ...list.filter(b => b.id !== S.id)].slice(0, MAX));
+}
+function open(b) { Object.assign(S, fresh(), b || {}); app.style.setProperty('--sail', S.sail); $('#rBand').value = S.band; }
+const due = () => [1, 2, 3, 4, 5].filter(c => S.known[c] && (!S.known[c].ok || now() - S.known[c].at > DUE));
+function learned(res) { for (const [c, ok] of res) S.known[c] = { ok, ever: ok || !!(S.known[c] && S.known[c].ever), at: now() }; settle(); save(); }
+/* a finished goal leaves the active list once, and never comes back undone */
+function settle() { for (const g of [...S.goals]) { const d = GOALS.find(x => x.id === g.id); if (d.steps.every(k => STEPS[k].done())) { S.goals = S.goals.filter(x => x !== g); if (!S.reached.includes(g.id)) S.reached.push(g.id); fresh1.add(g.id); } } }
+const fresh1 = new Set();
+const knows = (...cs) => cs.every(c => S.known[c] && S.known[c].ever);
+const STEPS = {
+  zone: { t: 'Βρίσκω τη νεκρή ζώνη', done: () => S.zone, go: () => lesson() },
+  steer: { t: 'Στρίβω σε δύο σημαδούρες', done: () => S.skills.has('steer'), go: () => game('steer') },
+  tack: { t: 'Κάνω αναστροφή', done: () => S.skills.has('tack'), go: () => game('full') },
+  trim: { t: 'Ρυθμίζω το πανί σε τρεις πλεύσεις', done: () => S.skills.has('trim'), go: () => game('trim') },
+  route: { t: 'Τελειώνω όλη τη διαδρομή', done: () => S.skills.has('route'), go: () => game('full') },
+  gybe: { t: 'Κάνω ελεγχόμενη υποστροφή', done: () => S.skills.has('gybe'), go: () => game('full') },
+  k12: { t: 'Ξέρω τον άνεμο και τη νεκρή ζώνη', done: () => knows(1, 2), go: () => review([1, 2]) },
+  k3: { t: 'Αναγνωρίζω τις πλεύσεις', done: () => knows(3), go: () => review([3]) },
+  k4: { t: 'Απαντώ για το πανί', done: () => knows(4), go: () => review([4]) },
+  k5: { t: 'Ξεχωρίζω τις μανούβρες', done: () => knows(5), go: () => review([5]) },
+  k345: { t: 'Ξέρω πλεύσεις, πανί και μανούβρες', done: () => knows(3, 4, 5), go: () => review([3, 4, 5]) }
+};
+const GOALS = [
+  { id: 'steer', t: 'Να στρίβω με φόρα', bands: 'kids teens adults', why: 'Χωρίς φόρα το τιμόνι δεν πιάνει.', use: 'Σε κάθε αλλαγή πορείας.', steps: ['zone', 'steer', 'tack'], art: [60, 25] },
+  { id: 'trim', t: 'Να ρυθμίζω το πανί', bands: 'kids teens adults', why: 'Το ίδιο πανί γίνεται αργό ή γρήγορο.', use: 'Για ταχύτητα με λιγότερη κλίση.', steps: ['k3', 'trim', 'k4'], art: [150, 70] },
+  { id: 'route', t: 'Να φτάνω σε όλες τις σημαδούρες', bands: 'kids teens adults', why: 'Έτσι πας και κόντρα στον άνεμο.', use: 'Για να φτάνετε σε προορισμό προσήνεμα.', steps: ['zone', 'trim', 'route'], art: [-50, 15] },
+  { id: 'gybe', t: 'Να κάνω ελεγχόμενη υποστροφή', bands: 'teens adults', why: 'Η μάτσα περνά γρήγορα. Θέλει σειρά.', use: 'Σε κάθε αλλαγή πλευράς στα πρίμα.', steps: ['k5', 'route', 'gybe'], art: [170, 75] },
+  { id: 'wind', t: 'Να ξέρω τα βασικά του ανέμου', bands: 'adults', why: '', use: 'Πριν από το πρώτο μάθημα σε σκάφος.', steps: ['zone', 'k12', 'k345'], art: [90, 36] }
+];
+const norm = a => ((a + 180) % 360 + 360) % 360 - 180;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const still = matchMedia('(prefers-reduced-motion:reduce)');
+
+/* ---------- pure simulation ---------- */
+const NO_GO = 45;
+const idealBoom = twa => twa < 90 ? 12 + 33 * clamp((twa - 45) / 45, 0, 1) : 45 + 40 * clamp((twa - 90) / 90, 0, 1);
+function drive(twa, boom) {
+  if (twa < NO_GO) return 0;
+  const polar = twa < 55 ? .3 + .5 * (twa - 45) / 10 : twa < 90 ? .8 + .2 * (twa - 55) / 35 : 1 - .25 * (twa - 90) / 90;
+  const id = idealBoom(twa), e = boom - id;
+  const eff = e > 0 ? clamp(1 - e / Math.max(8, twa - 8 - id), 0, 1) : 1 - .75 * Math.min(1, -e / 45);
+  return polar * eff;
+}
+function sailState(twa, boom) {
+  if (twa < NO_GO) return 'dead';
+  const e = boom - idealBoom(twa);
+  if (e > Math.max(8, twa - 8 - idealBoom(twa)) * .45) return 'luff';
+  if (e < -14) return 'tight';
+  return 'good';
+}
+const COURSE = {
+  kids: { start: [50, 330, 90], buoys: [[290, 330], [85, 175], [105, 395]], V: 40, shift: 0 },
+  teens: { start: [40, 375, 90], buoys: [[200, 375], [180, 85], [315, 345]], V: 46, shift: 0 },
+  adults: { start: [40, 375, 90], buoys: [[200, 375], [180, 85], [315, 345]], V: 46, shift: 12 }
+};
+function newGame(band, mode = 'full') {
+  const c = mode === 'full' ? COURSE[band] : STEER;
+  return { band, mode, course: c, hold: 0, x: c.start[0], y: c.start[1], h: c.start[2], speed: .4, boom: mode === 'trim' ? 80 : 40, w: 0, t: 0, next: 0, side: norm(c.start[2]), prep: [0, 0, 0], stuck: 0, done: false, events: [] };
+}
+/* input: steer -1..1, sheet -1 (in) .. 1 (out) */
+function step(g, dt, steer, sheet) {
+  const c = g.course;
+  g.t += dt;
+  if (g.mode === 'trim') {
+    g.x = 180; g.y = 220; g.h = TRIM[g.next]; g.boom = clamp(g.boom + sheet * 45 * dt, 8, 85);
+    g.speed += (drive(Math.abs(g.h), g.boom) - g.speed) * dt;
+    g.hold = !sheet && sailState(Math.abs(g.h), g.boom) === 'good' ? g.hold + dt : 0;
+    if (g.hold > 1.2) { g.next++; g.hold = 0; g.events.push('trimOk'); if (g.next === TRIM.length) { g.next--; g.done = true; g.events.push('done'); } }
+    return g;
+  }
+  g.w = c.shift * Math.sin(g.t / 9);
+  g.boom = clamp(g.boom + sheet * 45 * dt, 8, 85);
+  const before = g.side;
+  g.h = norm(g.h + steer * 75 * clamp(g.speed / .35, 0, 1) * dt);
+  const a = norm(g.h - g.w), twa = Math.abs(a); // side keeps the last angle off the wind line
+  if (a) g.side = a;
+  if (g.mode === 'steer') g.boom = idealBoom(twa);
+  if (before && a && Math.sign(a) !== Math.sign(before)) {
+    if (Math.abs(before) > 90) {
+      if (g.prep.every(Boolean)) g.events.push('gybe'); else { g.speed = 0.06; g.events.push('crash'); }
+      g.prep = [0, 0, 0];
+    } else g.events.push('tack');
+  }
+  if (twa < 135) g.prep = [0, 0, 0];
+  const target = drive(twa, g.boom);
+  g.speed += (target - g.speed) * (target > g.speed ? 1 : twa < NO_GO ? .45 : .7) * dt;
+  if (g.speed < .015) g.speed = 0;
+  const r = g.h * Math.PI / 180;
+  const nx = g.x + Math.sin(r) * g.speed * c.V * dt, ny = g.y - Math.cos(r) * g.speed * c.V * dt;
+  g.x = clamp(nx, 14, 346); g.y = clamp(ny, 24, 426);
+  g.edge = g.x !== nx || g.y !== ny;
+  g.stuck = twa < NO_GO && g.speed < .08 ? g.stuck + dt : 0;
+  const b = c.buoys[g.next];
+  if (b && Math.hypot(b[0] - g.x, b[1] - g.y) < 24) { g.next++; g.events.push('buoy'); if (g.next === c.buoys.length) { g.done = true; g.events.push('done'); } }
+  return g;
+}
+function unstick(g) { const s = Math.sign(g.side) || 1; g.h = norm(g.w + s * 62); g.side = s * 62; g.boom = idealBoom(62); g.speed = .12; g.stuck = 0; }
+const STEER = { start: [60, 330, 90], buoys: [[280, 330], [90, 200]], V: 40, shift: 0 };
+const TRIM = [90, 55, 150];
+const bearingAngle = g => { const b = g.course.buoys[g.next]; return Math.abs(norm(Math.atan2(b[0] - g.x, g.y - b[1]) * 180 / Math.PI - g.w)); };
+window.__sim = { newGame, step, drive, sailState, idealBoom, COURSE, norm, unstick };
+
+/* ---------- drawing ---------- */
+function boat(h, w, boom, o = {}) {
+  const a = norm(h - w), s = a < 0 ? -1 : 1, twa = Math.abs(a);
+  const luff = !o.noSail && sailState(twa, boom) !== 'good' && sailState(twa, boom) !== 'tight';
+  const rot = -s * Math.min(boom, Math.max(twa, 2));
+  return `<g transform="rotate(${h}) scale(${o.k || 1})"><path d="M0-22C9-12 10 4 7 18H-7C-10 4-9-12 0-22Z" fill="var(--hull)" stroke="var(--ink)" stroke-width="2"/>` +
+    (o.noSail ? '' : `<g transform="translate(0 -7) rotate(${rot})"><g class="${luff ? 'flap' : ''}"><path d="M0 0Q${s * (luff ? 5 : 8)} 12 0 27Z" fill="var(--sail)" stroke="var(--ink)" stroke-width="2"/></g><path d="M0 0V27" stroke="var(--ink)" stroke-width="2.5"/></g>`) + '</g>';
+}
+const windArrow = (x, y, w, label = 'Άνεμος') => `<g transform="translate(${x} ${y})"><g transform="rotate(${w})"><path d="M0-20V14M-9 4L0 17 9 4" fill="none" stroke="var(--deep)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g><text class="lbl" text-anchor="middle" y="38">${label}</text></g>`;
+const defs = `<defs><pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V9" stroke="var(--hot)" stroke-width="3"/></pattern></defs>`;
+function sector(r, from, to) {
+  const p = d => [Math.sin(d * Math.PI / 180) * r, -Math.cos(d * Math.PI / 180) * r].map(n => n.toFixed(1)).join(' ');
+  return `M0 0L${p(from)}A${r} ${r} 0 0 1 ${p(to)}Z`;
+}
+const buoyArt = (face) => `<svg viewBox="0 0 64 72" aria-hidden="true"><path d="M32 4V14" stroke="var(--ink)" stroke-width="3"/><path d="M32 4L46 9 32 14Z" fill="#f2b705" stroke="var(--ink)" stroke-width="2"/><path d="M32 14C50 18 54 40 52 54H12C10 40 14 18 32 14Z" fill="#e0552b" stroke="var(--ink)" stroke-width="3"/><path d="M12 44H52" stroke="#fff" stroke-width="8"/>${face ? '<circle cx="25" cy="31" r="3.5"/><circle cx="39" cy="31" r="3.5"/><path d="M25 37Q32 42 39 37" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round"/>' : ''}<path d="M4 58Q14 52 24 58T44 58T62 58" fill="none" stroke="var(--deep)" stroke-width="4" stroke-linecap="round"/></svg>`;
+function guide(text) { return S.band === 'kids' ? `<div class="guide">${buoyArt(true)}<p>${text}</p></div>` : `<p>${text}</p>`; }
+const PICS = {
+  K1a: () => `<circle cx="160" cy="90" r="58" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>` + [['Β', 160, 22], ['Ν', 160, 170], ['Α', 234, 96], ['Δ', 86, 96]].map(([t, x, y]) => `<text class="lbl" x="${x}" y="${y}" text-anchor="middle">${t}</text>`).join('') + '<path d="M160 45L172 90 160 135 148 90Z" fill="var(--hull)" stroke="var(--ink)" stroke-width="2"/>',
+  K1b: () => `<path d="M120 170V24" stroke="var(--ink)" stroke-width="5"/><path d="M122 28Q160 14 190 34T250 34V84Q220 98 190 82T122 78Z" fill="var(--hull)" stroke="var(--ink)" stroke-width="3"/>`,
+  K2a: () => windArrow(250, 60, 0) + at(150, 110, boat(0, 0, 12, { noSail: 1, k: 2.2 })),
+  K2b: () => windArrow(250, 60, 0) + at(150, 110, boat(0, 0, 20, { k: 2.2 })),
+  K3a: () => windArrow(60, 60, 0) + at(170, 110, boat(90, 0, 45, { k: 2.2 })),
+  K3b: () => windArrow(60, 60, 0) + at(170, 90, boat(180, 0, 85, { k: 2.2 })),
+  K4a: () => windArrow(60, 60, 0) + at(170, 90, boat(180, 0, 85, { k: 2.2, noSail: 1 })),
+  K4b: () => windArrow(60, 60, 0) + at(170, 110, boat(90, 0, 45, { k: 2.2 })),
+  K4c: () => windArrow(60, 60, 0) + at(170, 90, boat(180, 0, 85, { k: 2.2 })),
+  K5a: () => at(160, 95, boat(0, 0, 12, { noSail: 1, k: 2.4 })) + '<text class="lbl" x="160" y="24" text-anchor="middle">πλώρη</text><text class="lbl" x="160" y="170" text-anchor="middle">πρύμνη</text>',
+  K5b: () => at(160, 90, boat(172, 0, 70, { k: 2.2 })) + '<path d="M110 60Q160 12 212 60M200 46L213 61 194 64" fill="none" stroke="var(--hot)" stroke-width="4" stroke-dasharray="8 6"/>'
+};
+const cap = x => `<text class="lbl" x="160" y="178" text-anchor="middle">${x}</text>`;
+const SHOW = {
+  K1a: () => PICS.K1a() + windArrow(160, 60, 0, ''),
+  K1b: () => PICS.K1b() + '<path d="M20 60H95M80 46L96 60 80 74" fill="none" stroke="var(--deep)" stroke-width="6"/>',
+  K2a: () => windArrow(250, 60, 0) + at(150, 100, boat(0, 0, 12, { k: 2.2 })) + cap('τρεμοπαίζει'),
+  K2b: () => windArrow(250, 60, 0) + at(150, 100, boat(62, 0, 22, { k: 2.2 })) + cap('στρίψε στο πλάι'),
+  K3a: () => PICS.K3a() + cap('από το πλάι: πλάγια'),
+  K3b: () => PICS.K3b() + cap('από πίσω: πρίμα'),
+  K4a: () => windArrow(60, 60, 0) + at(170, 80, boat(180, 0, 85, { k: 2 })) + cap('ανοιχτό πανί'),
+  K4b: () => windArrow(60, 60, 0) + at(170, 90, boat(90, 0, 82, { k: 2.2 })) + cap('λασκάρω'),
+  K4c: () => windArrow(50, 60, 0) + at(130, 90, boat(180, 0, 85, { k: 1.5 })) + at(230, 90, boat(80, 0, 78, { k: 1.5 })) + '<path d="M165 90H188M180 82L189 90 180 98" fill="none" stroke="var(--deep)" stroke-width="4"/>' + cap('στρίψε, μετά λάσκαρε'),
+  K5a: () => windArrow(60, 50, 0) + at(110, 115, boat(-50, 0, 14, { k: 1.4 })) + at(230, 115, boat(50, 0, 14, { k: 1.4 })) + '<path d="M135 60Q170 25 205 60M192 48L206 61 188 66" fill="none" stroke="var(--deep)" stroke-width="4"/>' + cap('μπροστά: η πλώρη'),
+  K5b: () => PICS.K5b() + cap('σκύβω!')
+};
+const at = (x, y, s) => `<g transform="translate(${x} ${y})">${s}</g>`;
+
+/* ---------- words ---------- */
+const T = {
+  kids: {
+    trimOk: 'Τέλεια ρύθμιση! Πάμε στην επόμενη πλεύση.', st: ['Μόνο τιμόνι', 'Μόνο πανί', 'Τιμόνι και πανί'], si: ['Το πανί ρυθμίζεται μόνο του. Στρίψε και πιάσε δύο σημαδούρες.', 'Το σκάφος πάει μόνο του. Ρύθμισε το πανί σε τρεις πλεύσεις: στα όρτσα μαζεμένο, στα πλάγια μισό, στα πρίμα ανοιχτό.', 'Τώρα τα κάνεις όλα εσύ. Πιάσε τρεις σημαδούρες!'],
+    home: 'Πού θα ταξιδέψουμε;', homeSub: 'Είμαι η Τσάμα, η σημαδούρα! Ξεκίνα από το νησί του ανέμου.', wind: 'Ο άνεμος και τα πανιά', lessonT: 'Η νεκρή ζώνη',
+    try: 'Στρίψε το σκάφος γύρω γύρω. Πού σταματά;', exp: 'Κανένα ιστιοφόρο δεν πάει κατευθείαν προς τον άνεμο. Το πανί τρεμοπαίζει και το σκάφος σταματά.',
+    run: 'Προχωράς!', stop: 'Το πανί τρεμοπαίζει. Σταμάτησες!', found: 'Βρήκες τη νεκρή ζώνη!', next: 'Πάμε στις ερωτήσεις', gameT: 'Πιάσε τις σημαδούρες',
+    gameI: 'Πιάσε τρεις σημαδούρες. Στρίψε το σκάφος και ρύθμισε το πανί: στα όρτσα μαζεμένο, στα πλάγια μισό, στα πρίμα ανοιχτό.', simple: 'Στο παιχνίδι δεν έχει κύμα και ρεύμα. Στη θάλασσα πάμε πάντα με προπονητή.',
+    good: 'Ωραία! Το πανί είναι όπως πρέπει.', luff: 'Το πανί τρεμοπαίζει. Μάζεψέ το λίγο.', tight: 'Πολύ μαζεμένο. Λάσκαρέ το λίγο.', dead: 'Νεκρή ζώνη! Στρίψε μακριά από τον άνεμο.', zig: 'Η σημαδούρα είναι κόντρα στον άνεμο. Κάνε ζιγκ-ζαγκ!',
+    tack: 'Αναστροφή! Κεφάλια κάτω.', gybe: 'Σωστή υποστροφή! Τώρα λάσκαρε ήρεμα το πανί.', crash: 'Η μάτσα πέρασε απότομα! Στη θάλασσα μπορεί να χτυπήσει κάποιον. Πριν από την υποστροφή: Φωνάζω, Σκύβω, Σκότα.',
+    gybeQ: 'Θα αλλάξεις πλευρά με τον άνεμο από πίσω; Κοίτα γύρω σου και μετά:', buoy: 'Την έπιασες!', done: 'Τις έπιασες όλες!', stuck: 'Κόλλησες και το τιμόνι δεν πιάνει. Στη θάλασσα ο προπονητής θα σου δείξει πώς ξεκολλάς.', edge: 'Εδώ τελειώνει ο χάρτης. Στρίψε πίσω.',
+    quizT: 'Τι θυμάσαι;', right: 'Σωστά!', retry: 'Δοκίμασε ξανά.', badge: 'Σήμα του Ανέμου', end: 'Τελείωσες το νησί! Κάνε ένα διάλειμμα ή παίξε ξανά.'
+  },
+  teens: {
+    trimOk: 'Σωστή ρύθμιση. Επόμενη πλεύση.', st: ['Τιμόνι', 'Πανί', 'Όλη η διαδρομή'], si: ['Γιατί: χωρίς φόρα το τιμόνι δεν πιάνει. Πιάσε δύο σημαδούρες, το πανί ρυθμίζεται μόνο του.', 'Γιατί: το ίδιο πανί είναι αργό ή γρήγορο ανάλογα με τη ρύθμιση. Βρες τη σε τρεις πλεύσεις.', 'Γιατί: έτσι φτάνεις εκεί απ’ όπου έρχεται ο άνεμος. Η δεύτερη σημαδούρα είναι κόντρα, κράτα φόρα στις αναστροφές.'],
+    home: 'Διάλεξε νησί', homeSub: 'Ξεκίνα από τον άνεμο. Όλα τα άλλα πατάνε πάνω του.', wind: 'Ο άνεμος και τα πανιά', lessonT: 'Νεκρή ζώνη',
+    try: 'Κάνε έναν πλήρη κύκλο και βρες τα όρια όπου το σκάφος χάνει δύναμη.', exp: 'Μέσα σε περίπου 45° από κάθε πλευρά του ανέμου το πανί δεν δίνει δύναμη. Η ακριβής γωνία αλλάζει ανά σκάφος.',
+    run: 'Το πανί δουλεύει.', stop: 'Το πανί παίζει. Καμία ώθηση.', found: 'Βρήκες τα όρια.', next: 'Στις ερωτήσεις', gameT: 'Πιάσε τις σημαδούρες',
+    gameI: 'Η δεύτερη σημαδούρα είναι ακριβώς κόντρα στον άνεμο. Κράτα φόρα στις αναστροφές.', simple: 'Απλοποιήσεις: χωρίς κύμα, ρεύμα, ανατροπή και φαινόμενο άνεμο. Νεκρή ζώνη 45° για όλα τα σκάφη.',
+    good: 'Πανί: σωστό', luff: 'Πανί: παίζει, μάζεψε', tight: 'Πανί: πολύ μαζεμένο', dead: 'Νεκρή ζώνη', zig: 'Κόντρα στον άνεμο: πήγαινε με ζιγκ-ζαγκ',
+    tack: 'Αναστροφή. Κεφάλια κάτω.', gybe: 'Ελεγχόμενη υποστροφή (θα την ακούσεις και πότζα ή τσίμα). Λάσκαρε ελεγχόμενα.', crash: 'Η μάτσα πέρασε απότομα. Στο νερό τραυματίζει. Πριν: προειδοποίηση, σκύψιμο, σκότα.',
+    gybeQ: 'Έλεγξε τον χώρο. Πριν από την υποστροφή:', buoy: 'Σημαδούρα!', done: 'Ολοκλήρωσες τη διαδρομή.', stuck: 'Κατάορτσα: σταμάτησες στη νεκρή ζώνη. Χωρίς ταχύτητα το τιμόνι δεν πιάνει.', edge: 'Όριο χάρτη. Στρίψε.',
+    quizT: 'Κουίζ', right: 'Σωστό.', retry: 'Όχι αυτό. Ξανά.', badge: 'Σήμα Ανέμου', end: 'Το νησί ολοκληρώθηκε. Καλό σημείο για διάλειμμα.'
+  },
+  adults: {
+    trimOk: 'Σωστή ρύθμιση. Επόμενη πλεύση.', st: ['Χειρισμός πηδαλίου', 'Ρύθμιση πανιού', 'Πλήρης διαδρομή'], si: ['Πού θα το χρειαστείτε: σε κάθε αλλαγή πορείας. Χωρίς ταχύτητα το πηδάλιο δεν αποδίδει. Το πανί ρυθμίζεται αυτόματα.', 'Πού θα το χρειαστείτε: για ταχύτητα με λιγότερη κλίση. Βρείτε τη ρύθμιση σε τρεις πλεύσεις.', 'Πού θα το χρειαστείτε: για να φτάσετε προσήνεμα. Τρεις σημαδούρες, ο άνεμος αλλάζει έως 12°.'],
+    home: 'Θεματικές ενότητες', homeSub: 'Ξεκινήστε από τον άνεμο, που είναι η βάση για όλα τα υπόλοιπα.', wind: 'Ο άνεμος και τα πανιά', lessonT: 'Η νεκρή ζώνη',
+    try: 'Περιστρέψτε το σκάφος και εντοπίστε το εύρος όπου δεν παράγεται ώθηση.', exp: 'Η νεκρή ζώνη είναι συνήθως περίπου 45° από κάθε πλευρά του ανέμου, σε πολλά σκάφη ως 55° και σε αγωνιστικά μικρότερη. Εξαρτάται από σκάφος, πανιά και συνθήκες. Εδώ χρησιμοποιούμε 45°.',
+    run: 'Το πανί αποδίδει.', stop: 'Το πανί παίζει, χωρίς ώθηση.', found: 'Το εύρος εντοπίστηκε.', next: 'Ερωτήσεις', gameT: 'Διαδρομή με σημαδούρες',
+    gameI: 'Τρεις σημαδούρες, με τη δεύτερη προσήνεμα. Ο άνεμος αλλάζει έως 12°: παρακολουθήστε τον δείκτη.', simple: 'Απλοποιήσεις: χωρίς κύμα, ρεύμα, ανατροπή και φαινόμενο άνεμο· νεκρή ζώνη 45° για κάθε σκάφος.',
+    good: 'Ρύθμιση: σωστή', luff: 'Ρύθμιση: το πανί παίζει', tight: 'Ρύθμιση: υπερβολικό μάζεμα', dead: 'Νεκρή ζώνη', zig: 'Προσήνεμη σημαδούρα',
+    tack: 'Αναστροφή. Προσοχή στη μάτσα.', gybe: 'Ελεγχόμενη υποστροφή (λέγεται και πότζα ή τσίμα). Λασκάρετε ελεγχόμενα.', crash: 'Ανεξέλεγκτη υποστροφή: κίνδυνος τραυματισμού και ζημιάς. Πριν: ενημέρωση, κεφάλια χαμηλά, σκότα.',
+    gybeQ: 'Ελέγξτε τον χώρο. Πριν από την υποστροφή:', buoy: 'Σημαδούρα.', done: 'Η διαδρομή ολοκληρώθηκε.', stuck: 'Κατάορτσα: το σκάφος σταμάτησε στη νεκρή ζώνη και το πηδάλιο δεν αποδίδει.', edge: 'Όριο χάρτη.',
+    quizT: 'Ερωτήσεις κατανόησης', right: 'Σωστό.', retry: 'Δεν είναι σωστό. Δοκιμάστε ξανά.', badge: 'Ενότητα ανέμου', end: 'Η ενότητα ολοκληρώθηκε. Μια επανάληψη σε λίγες μέρες βοηθά.'
+  }
+};
+const BRIEF = { homeSub: 'Είμαι η Τσάμα! Πάμε στον άνεμο;', exp: 'Το σκάφος δεν πάει κατευθείαν στον άνεμο.', simple: 'Στη θάλασσα πάμε πάντα με προπονητή.', si: ['Στρίψε. Πιάσε δύο σημαδούρες.', 'Ρύθμισε το πανί τρεις φορές.', 'Τώρα και τα δύο!'], stuck: 'Κόλλησες! Στη θάλασσα βοηθά ο προπονητής.' };
+const t = k => (S.band === 'kids' && S.brief && BRIEF[k]) || T[S.band][k];
+const CAN = ['', 'βρίσκω από πού φυσάει', 'ξέρω πού δεν προχωρά το σκάφος', 'αναγνωρίζω τις πλεύσεις', 'ρυθμίζω το πανί', 'ξεχωρίζω τις μανούβρες'];
+const SKILL = { steer: 'Στρίβω με φόρα', trim: 'Ρυθμίζω το πανί', tack: 'Κάνω αναστροφή', gybe: 'Κάνω ελεγχόμενη υποστροφή', route: 'Ταξιδεύω σε όλη τη διαδρομή' };
+const WHY = { adults: 'Πού θα το χρειαστείτε: όταν ο προορισμός είναι προσήνεμα, πρέπει να ξέρετε ποιες πορείες δεν γίνονται.', teens: 'Γιατί μετρά: αν δεν ξέρεις τη ζώνη, κολλάς στη μέση του πουθενά.' };
+let voice = null;
+const findVoice = () => { try { voice = speechSynthesis.getVoices().find(v => v.lang.startsWith('el') && v.localService) || null; } catch { } };
+try { findVoice(); speechSynthesis.addEventListener('voiceschanged', findVoice); } catch { }
+const listenBtn = () => voice ? '<button class="btn alt" data-say>Άκουσε</button>' : '';
+let ac; function beep(up) { if (!S.sound) return; try { ac = ac || new AudioContext(); const o = ac.createOscillator(), v = ac.createGain(); o.frequency.value = up ? 660 : 260; v.gain.setValueAtTime(.12, ac.currentTime); v.gain.exponentialRampToValueAtTime(.001, ac.currentTime + .25); o.connect(v).connect(ac.destination); o.start(); o.stop(ac.currentTime + .25); } catch { } }
+const steps3 = () => S.band === 'adults' ? ['Ενημερώνω', 'Σκύβω', 'Σκότα'] : ['Φωνάζω', 'Σκύβω', 'Σκότα'];
+
+/* ---------- screens ---------- */
+let stop = () => {};
+function show(html) { stop(); stop = () => {}; settle(); save(); app.dataset.band = /Πόσων χρονών/.test(html) ? '' : S.band; app.innerHTML = `<div class="wrap">${html}${S.ready && !saveState.ok ? '<p class="warn" role="alert" style="margin-top:16px">' + (rescue === 'newer' ? 'Η πρόοδος εδώ είναι από νεότερη έκδοση. Κλείσε και άνοιξε ξανά την εφαρμογή για να ενημερωθεί. Τίποτα δεν σβήστηκε.' : 'Δεν μπορώ να σώσω σε αυτή τη συσκευή. Κράτα αντίγραφο πριν κλείσεις.') + '</p>' : ''}</div>`; const h = $('h1', app); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } scrollTo(0, 0); app.querySelectorAll('[data-say]').forEach(b => b.onclick = () => { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance([...app.querySelectorAll('h1,h2,.guide p,.opt,.say')].map(x => x.textContent).join('. ')); u.voice = voice; u.lang = 'el-GR'; speechSynthesis.speak(u); }); }
+const topBar = (title) => `<div class="top"><button class="btn alt" data-go="home">← Χάρτης</button>${listenBtn()}</div><h1>${title}</h1>`;
+function bindNav() { const b = $('[data-go=home]', app); if (b) b.onclick = home; }
+function setBand(b) { if (!b) return ages(); if (!S.id) S.id = crypto.randomUUID(); S.band = b; $('#rBand').value = b; if (b === 'kids') reading(); else S.ready ? home() : dock(); }
+function reading() {
+  show('<h1>Πώς θέλεις να παίξουμε;</h1><div class="isles"><button class="isle open" data-r="1">' + buoyArt(true) + '<span><strong>Με λίγα λόγια</strong><br><span class="soft">Περισσότερες εικόνες και βοήθεια</span></span></button><button class="isle open" data-r="">' + buoyArt(false) + '<span><strong>Με περισσότερα</strong><br><span class="soft">Μεγαλύτερες εξηγήσεις</span></span></button></div>');
+  app.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { S.brief = !!b.dataset.r; S.ready ? home() : dock(); });
+}
+function dock() {
+  const cols = COLS, names = NAMES;
+  show('<h1>' + (S.band === 'adults' ? 'Το σκάφος σας' : 'Το σκάφος σου') + '</h1><div class="two"><svg class="sea" viewBox="0 0 320 180" id="dk" role="img" aria-label="Το σκάφος"></svg><div class="card"><p id="cl"><strong>Χρώμα πανιού</strong></p><div class="row" role="group" aria-labelledby="cl">' + cols.map(([n, c]) => '<button class="sw" data-c="' + c + '" aria-label="' + n + '" style="background:' + c + '"></button>').join('') + '</div><p style="margin-top:14px"><label for="nm"><strong>Όνομα</strong></label></p><select id="nm" class="pick">' + names.map(n => '<option>' + n + '</option>').join('') + '</select><div style="height:16px"></div><button class="btn" id="ok">Έτοιμο</button></div></div>');
+  const d = () => { app.style.setProperty('--sail', S.sail); $('#dk').innerHTML = at(150, 80, boat(75, 0, 30, { k: 2.2 })) + cap(S.name); app.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === S.sail)); };
+  app.querySelectorAll('.sw').forEach(b => b.onclick = () => { S.sail = b.dataset.c; d(); });
+  $('#nm').value = S.name; $('#nm').onchange = e => { S.name = e.target.value; d(); }; $('#ok').onclick = () => { const first = !S.ready; S.ready = true; first ? pick() : home(); }; d();
+}
+function ages() {
+  app.dataset.band = '';
+  const pic = h => `<svg viewBox="-36 -36 72 72" aria-hidden="true"><circle r="34" fill="var(--sea)"/>${boat(h, 0, 36)}</svg>`;
+  show(`<h1>Πόσων χρονών είσαι;</h1><p>Έτσι ταιριάζουμε τα κείμενα και τις ερωτήσεις. Το αλλάζεις όποτε θέλεις.</p>
+  <div class="ages">${[['kids', '8–12', 'Με εικόνες και την Τσάμα', 60], ['teens', '13–17', 'Σενάρια και προκλήσεις', 90], ['adults', '18+', 'Πλήρεις όροι', 130]].map(([b, n, d, h]) => `<button class="age" data-b="${b}">${pic(h)}<span><strong>${n}</strong>${d}</span></button>`).join('')}</div>
+  <p class="soft">Η επιλογή μένει σε αυτή τη συσκευή. Δεν ζητάμε όνομα ή ημερομηνία γέννησης.</p>`);
+  app.querySelectorAll('.age').forEach(b => b.onclick = () => setBand(b.dataset.b));
+}
+const ico = (a, b, c) => `<svg viewBox="-36 -36 72 72" aria-hidden="true"><circle r="34" fill="var(--sea)"/>${boat(a, 0, b)}</svg>`;
+const reason = g => S.band === 'adults' ? g.use : S.band === 'teens' ? g.why : '';
+const you = (a, b) => S.band === 'adults' ? b : a;
+function boats() {
+  const l = read(); if (!l.length) { open(); return ages(); }
+  open(); app.dataset.band = '';
+  show('<h1>Ποιο σκάφος;</h1>' + (rescue === 'broken' ? '<p class="warn">Κάποια παλιά δεδομένα δεν διαβάζονται. Τα κρατήσαμε χωριστά.</p>' : '') + '<div class="isles">' + l.map((b, n) => `<button class="isle open" data-n="${n}" style="--sail:${b.sail}">${ico(60, 25)}<span><strong>${b.name}</strong><br><span class="soft">${{ kids: '8–12', teens: '13–17', adults: '18+' }[b.band] || ''} · ${b.skills.size} από 5 ικανότητες</span></span></button>`).join('') + '</div><div style="height:16px"></div>' + (l.length < MAX ? '<button class="btn alt" id="new">Νέο σκάφος</button>' : '<p class="soft">Χωράνε έξι σκάφη. Για νέο, διάγραψε ένα από τις ρυθμίσεις του.</p>'));
+  app.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { open(l[b.dataset.n]); S.band ? home() : ages(); });
+  if ($('#new')) $('#new').onclick = () => { open(); ages(); };
+}
+function pick() {
+  const max = S.band === 'kids' ? 1 : 2, list = GOALS.filter(g => (g.bands.includes(S.band) || S.goals.some(x => x.id === g.id)) && !S.reached.includes(g.id) && !g.steps.every(k => STEPS[k].done()));
+  let sel = S.goals.map(g => g.id), when = (S.goals[0] || {}).when || WHEN[0];
+  show(topBar(you('Τι θέλεις να μάθεις πρώτο;', 'Τι θέλετε να μάθετε πρώτα;')) + (list.length ? `<p>${S.band === 'kids' ? 'Διάλεξε έναν στόχο. Τον αλλάζεις όποτε θέλεις.' : you('Διάλεξε έως δύο. Τους αλλάζεις όποτε θέλεις.', 'Έως δύο στόχοι. Αλλάζουν όποτε θέλετε.')}</p><div class="isles">${list.map(g => `<button class="isle" data-g="${g.id}">${ico(...g.art)}<span><strong>${g.t}</strong>${reason(g) ? '<br><span class="soft">' + reason(g) + '</span>' : ''}</span></button>`).join('')}</div><p class="say" id="say" aria-live="polite"></p>${S.band === 'adults' ? `<p><label for="wh"><strong>Για πότε (προαιρετικό)</strong></label></p><select class="pick" id="wh" style="max-width:420px">${WHEN.map(w => `<option>${w}</option>`).join('')}</select><div style="height:16px"></div>` : ''}` : '<p>' + you('Έφτασες όλους τους στόχους αυτού του νησιού!', 'Όλοι οι στόχοι της ενότητας ολοκληρώθηκαν.') + '</p>') + `<div class="row">${list.length ? '<button class="btn" id="ok">Έτοιμο</button>' : ''}<button class="btn alt" id="no">Χωρίς στόχο</button></div>`);
+  bindNav();
+  const mark = () => { app.querySelectorAll('[data-g]').forEach(b => { b.setAttribute('aria-pressed', sel.includes(b.dataset.g)); }); if ($('#ok')) $('#ok').disabled = !sel.length; };
+  app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const i = b.dataset.g; $('#say').textContent = ''; if (sel.includes(i)) sel = sel.filter(x => x !== i); else if (max === 1) sel = [i]; else if (sel.length < max) sel.push(i); else $('#say').textContent = you('Έως δύο μαζί. Βγάλε έναν πρώτα.', 'Έως δύο μαζί. Αφαιρέστε έναν πρώτα.'); mark(); });
+  if ($('#wh')) { $('#wh').value = when; $('#wh').onchange = e => when = e.target.value; }
+  if ($('#ok')) $('#ok').onclick = () => { S.goals = sel.map(id => ({ id, when })); home(); };
+  $('#no').onclick = () => { S.goals = []; home(); }; mark();
+}
+function goalCards(withGo) {
+  return S.goals.map(g => { const d = GOALS.find(x => x.id === g.id), n = d.steps.filter(k => STEPS[k].done()).length, nx = d.steps.find(k => !STEPS[k].done()); return `<div class="card goal"><p class="soft">Στόχος · ${n} από ${d.steps.length} βήματα${S.band === 'adults' && g.when !== WHEN[0] ? ' · ' + g.when : ''}</p><h2>${d.t}</h2><ul class="can">${d.steps.map(k => `<li class="${STEPS[k].done() ? '' : 'todo'}">${STEPS[k].done() ? '✓' : '○'} ${STEPS[k].t}${STEPS[k].done() ? '<span class="soft"> (έγινε)</span>' : ''}</li>`).join('')}</ul>${withGo ? `<button class="btn" data-step="${nx}">Πάμε στο επόμενο βήμα</button>` : ''}</div>`; }).join('');
+}
+const wonCards = () => [...fresh1].map(i => `<div class="card goal" role="status"><p class="soft">Στόχος που έφτασα</p><h2>★ ${GOALS.find(g => g.id === i).t}</h2></div>`).join('');
+function home() {
+  settle();
+  const isl = (n, sub, on, art) => `<${on ? 'button' : 'div'} class="isle ${on ? 'open' : 'later'}" ${on ? 'data-w' : ''}><svg viewBox="-36 -36 72 72" aria-hidden="true"><circle r="34" fill="var(--sea)"/>${art}</svg><span><strong>${n}</strong><br><span class="soft">${sub}</span></span></${on ? 'button' : 'div'}>`;
+  const s = 'fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"', won = wonCards(), d = due();
+  show(`<div class="top"><button class="btn alt" id="me">Η πορεία μου</button><button class="btn alt" id="set">Ρυθμίσεις</button></div><h1>${t('home')}</h1>${won}${goalCards(true)}${S.goals.length ? '' : '<div class="row" style="margin-bottom:16px"><button class="btn alt" id="pk">' + (won ? 'Επόμενος στόχος' : 'Βάλε έναν στόχο') + '</button></div>'}${guide(t('homeSub'))}<div style="height:16px"></div>
+  <div class="isles">${isl(t('wind'), S.skills.size ? 'Μπορώ: ' + S.skills.size + ' από 5' : '1 μάθημα, παιχνίδι, κουίζ', 1, boat(60, 0, 25))}${isl('Το σκάφος', 'Έρχεται', 0, boat(0, 0, 0, { noSail: 1 }))}${isl('Κόμποι', 'Έρχεται', 0, `<path d="M-22 10C-22-18 8-18 8 2S-14 20-8 2 24-14 22 12" ${s}/>`)}${isl('Αγκυροβολία', 'Έρχεται', 0, `<path d="M0-12V20M-9-4H9M-18 6Q-14 20 0 20Q14 20 18 6" ${s}/><circle cy="-17" r="5" ${s}/>`)}${isl('Ασφάλεια', 'Έρχεται', 0, `<circle r="17" ${s} style="stroke:var(--hull);stroke-width:10"/>`)}</div>${d.length ? `<div class="card" style="margin-top:16px"><h2>${you('Θυμάσαι ακόμη;', 'Μικρή επανάληψη')}</h2><p>${d.length === 1 ? 'Ένα θέμα αξίζει' : d.length + ' θέματα αξίζουν'} μια δεύτερη ματιά. Όποτε ${you('θέλεις', 'θέλετε')}.</p><button class="btn alt" id="rv">Μικρή επανάληψη</button></div>` : ''}`);
+  fresh1.clear();
+  $('#me').onclick = progress; $('#set').onclick = settings; if ($('#pk')) $('#pk').onclick = pick; if ($('#rv')) $('#rv').onclick = () => review(due());
+  app.querySelectorAll('[data-step]').forEach(b => b.onclick = () => STEPS[b.dataset.step].go());
+  $('[data-w]', app).onclick = lesson;
+}
+function review(cs) {
+  const list = cs.map(c => { const q = QUESTIONS.filter(x => x.band === S.band && x.c === c); return q[S.round % q.length]; }); S.round++;
+  quiz(list, 'Μικρή επανάληψη', res => { learned(res); outcome(res); }, 'Τέλος');
+}
+function progress() {
+  const k = [1, 2, 3, 4, 5], d = due();
+  show(topBar('Η πορεία μου') + `<div class="two"><div>${goalCards(true)}<div class="row" style="margin-bottom:16px"><button class="btn alt" id="pk">${S.goals.length ? 'Άλλαξε στόχο' : 'Βάλε έναν στόχο'}</button></div><div class="card"><h2>Στόχοι που έφτασα</h2><ul class="can">${S.reached.map(i => '<li>★ ' + GOALS.find(g => g.id === i).t + '</li>').join('') || '<li class="todo">Κανένας ακόμη</li>'}</ul></div></div><div><div class="card" style="margin-bottom:16px"><h2>Το έδειξα στο παιχνίδι</h2><ul class="can">${SKILLS.map(x => `<li class="${S.skills.has(x) ? '' : 'todo'}">${S.skills.has(x) ? '★' : '○'} ${SKILL[x]}${S.skills.has(x) ? '' : '<span class="soft"> (όχι ακόμη)</span>'}</li>`).join('')}</ul></div><div class="card"><h2>Τι ξέρω</h2><ul class="can">${k.map(c => { const x = S.known[c]; return `<li class="${x ? '' : 'todo'}">${!x ? '○' : d.includes(c) ? '↻' : '✓'} ${CAN[c]}<span class="soft">${!x ? ' (όχι ακόμη)' : d.includes(c) ? ' (για επανάληψη)' : ''}</span></li>`; }).join('')}</ul></div></div></div><p class="saved" style="margin-top:16px">${savedLine()}</p>`);
+  bindNav(); $('#pk').onclick = pick; app.querySelectorAll('[data-step]').forEach(b => b.onclick = () => STEPS[b.dataset.step].go());
+}
+const savedLine = () => saveState.ok && saveState.at ? 'Σώθηκε σε αυτή τη συσκευή, ' + new Date(saveState.at).toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit', hour12: false }) + '.' : 'Δεν έχει σωθεί.';
+function settings() {
+  const data = `<p class="soft">Η πρόοδος μένει μόνο σε αυτή τη συσκευή. Αν σβηστούν τα δεδομένα του browser, χάνεται. Το Safari τη σβήνει αν δεν ανοίξει η σελίδα σε 7 ημέρες χρήσης του. Η εγκατάσταση στην αρχική οθόνη και το αντίγραφο βοηθούν.</p><div class="row"><button class="btn" id="ex">Κράτα αντίγραφο</button><label class="btn alt">Φέρε αντίγραφο<input type="file" id="im" accept=".txt,text/plain"></label></div><p class="say" id="say" aria-live="polite"></p><div class="row"><button class="btn alt" id="del">Διάγραψε αυτό το σκάφος</button><button class="btn alt" id="all">Διάγραψε όλα</button></div><div id="cf" hidden class="warn" style="margin-top:12px"><p id="cft"></p><div class="row"><button class="btn" id="cn">Όχι, κράτα τα</button><button class="btn alt" id="cy">Ναι, διάγραψε</button></div></div>`;
+  show(topBar('Ρυθμίσεις') + `<div class="two"><div class="card"><div class="row"><button class="btn alt" id="snd" aria-pressed="${S.sound}">Ήχος: ${S.sound ? 'ναι' : 'όχι'}</button><button class="btn alt" id="bt">Χρώμα και όνομα</button><button class="btn alt" id="chg">Ηλικία</button><button class="btn alt" id="oth">Άλλο σκάφος</button></div></div><div class="card"><h2>Η πρόοδος</h2><p class="saved">${savedLine()}</p>${S.band === 'kids' ? '<details class="more"><summary>Μαζί με έναν μεγάλο</summary>' + data + '</details>' : data}</div></div>`);
+  bindNav(); $('#snd').onclick = () => { S.sound = !S.sound; beep(1); settings(); $('#snd').focus(); }; $('#bt').onclick = dock; $('#chg').onclick = () => setBand(''); $('#oth').onclick = () => { save(); boats(); };
+  $('#ex').onclick = async () => {
+    save(); const list = read(), text = pack(list.length ? list : [S]), f = new File([text], 'sailing-school-antigrafo.txt', { type: 'text/plain' });
+    try { if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); $('#say').textContent = 'Το αντίγραφο δόθηκε. Έλεγξε ότι αποθηκεύτηκε.'; return; } } catch (e) { $('#say').textContent = e.name === 'AbortError' ? 'Ακυρώθηκε.' : 'Δεν έγινε. Δοκίμασε ξανά.'; return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3); $('#say').textContent = 'Το αντίγραφο κατεβαίνει. Έχει όλα τα σκάφη, χωρίς πραγματικά ονόματα.';
+  };
+  $('#im').onchange = async e => { const f = e.target.files[0]; if (!f) return; $('#say').textContent = f.size > 2e5 ? 'Το αρχείο δεν είναι αντίγραφο αυτής της εφαρμογής. Δεν άλλαξε τίποτα.' : restore(await f.text()); e.target.value = ''; };
+  let act; const ask = (m, f) => { act = f; $('#cft').textContent = m; $('#cf').hidden = false; $('#cn').focus(); };
+  $('#del').onclick = () => ask('Θα σβηστεί για πάντα το σκάφος «' + S.name + '» με την πρόοδό του.', () => { const id = S.id; S.ready = false; write(read().filter(b => b.id !== id)); boats(); });
+  $('#all').onclick = () => ask('Θα σβηστούν για πάντα όλα τα σκάφη αυτής της συσκευής.', () => { S.ready = false; rescue = ''; write([]); try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '-broken'); } catch { } open(); boats(); });
+  $('#cn').onclick = () => { $('#cf').hidden = true; $('#del').focus(); }; $('#cy').onclick = () => act();
+}
+function restore(text) {
+  const l = parse(text);
+  if (l === 'newer') return 'Το αντίγραφο είναι από νεότερη έκδοση. Δεν άλλαξε τίποτα.';
+  if (!l || !l.length) return 'Το αρχείο δεν είναι αντίγραφο αυτής της εφαρμογής. Δεν άλλαξε τίποτα.';
+  save(); const cur = read(), out = cur.map(b => { const x = l.find(y => y.id === b.id); return x ? merge(b, x) : b; }), add = l.filter(x => !cur.some(b => b.id === x.id)), room = MAX - out.length;
+  write([...out, ...add.slice(0, room)]); const me = read().find(b => b.id === S.id); if (me) open(me);
+  return 'Ήρθαν ' + (l.length - Math.max(0, add.length - room)) + ' από ' + l.length + ' σκάφη. Δεν χάθηκε τίποτα από όσα είχες.' + (add.length > room ? ' Χωράνε έως έξι.' : '');
+}
+function lesson() {
+  let h = 90; const seen = new Set();
+  show(topBar(t('lessonT')) + `<div class="two"><svg class="sea" id="ls" viewBox="0 0 360 330" role="img" aria-label="Σκάφος με τον άνεμο από πάνω"></svg><div class="card">${WHY[S.band] ? `<p class="soft">${WHY[S.band]}</p>` : ''}${guide(t('try'))}
+  <label for="hd" class="soft">Πλώρη</label><input id="hd" type="range" min="0" max="359" value="90"><div class="row"><button class="btn alt" id="l" aria-label="Στροφή αριστερά">↺ Αριστερά</button><button class="btn alt" id="r" aria-label="Στροφή δεξιά">↻ Δεξιά</button></div>
+  <p class="say" id="say" aria-live="polite"></p><div id="ex" hidden><h2>${t('found')}</h2><p>${t('exp')}</p></div><button class="btn" id="nx" disabled>${t('next')}</button></div></div>`);
+  bindNav();
+  let was;
+  const draw = () => {
+    const a = norm(h), twa = Math.abs(a), dead = twa < NO_GO;
+    seen.add(Math.floor(h / 15));
+    let ring = '';
+    seen.forEach(i => { const mid = Math.abs(norm(i * 15 + 7.5)); ring += `<path d="${sector(125, i * 15, i * 15 + 15)}" fill="${mid < NO_GO ? 'url(#hatch)' : 'var(--go)'}" opacity="${mid < NO_GO ? .75 : .28}" stroke="var(--bg)" stroke-width="2"/>`; });
+    $('#ls').innerHTML = defs + at(180, 185, ring + `<circle r="128" fill="none" stroke="var(--deep)" stroke-width="2" stroke-dasharray="4 6"/>` + boat(h, 0, idealBoom(twa), { k: 2 })) + windArrow(180, 26, 0, '') + '<text class="lbl" x="202" y="26">Άνεμος</text>';
+    if (dead !== was) { $('#say').textContent = dead ? t('stop') : t('run'); was = dead; }
+    const deadSeen = [...seen].filter(i => Math.abs(norm(i * 15 + 7.5)) < NO_GO).length;
+    if (deadSeen >= 4 && seen.size - deadSeen >= 6) { $('#ex').hidden = false; $('#nx').disabled = false; if (!S.zone) { S.zone = true; settle(); save(); } }
+  };
+  const set = v => { h = (v % 360 + 360) % 360; $('#hd').value = h; draw(); };
+  $('#hd').oninput = e => { const n = +e.target.value, d = n - h, k = Math.ceil(Math.abs(d) / 15) || 1, from = h; if (Math.abs(d) < 120) for (let i = 1; i < k; i++) seen.add(Math.floor((from + d * i / k) / 15)); set(n); };
+  $('#l').onclick = () => set(h - 15); $('#r').onclick = () => set(h + 15);
+  $('#nx').onclick = () => quiz([...QUESTIONS.filter(q => q.band === S.band && q.c === 2), QUESTIONS.find(q => q.band === S.band && q.c === 1)], t('lessonT'), res => { learned(res); fresh1.size ? home() : stages(); }, 'Στο παιχνίδι');
+  draw();
+}
+function quiz(list, title, after, label) {
+  let i = 0; const res = [];
+  const one = () => {
+    const q = list[i]; let tries = 0;
+    const opts = [{ x: q.right, ok: 1 }, ...q.wrong.map(([x, e]) => ({ x, e }))].map(o => [Math.random(), o]).sort((a, b) => a[0] - b[0]).map(o => o[1]);
+    const pic = S.band === 'kids' && PICS[q.id];
+    show(topBar(title) + `<div class="two">${pic ? `<svg class="sea" id="pic" viewBox="0 0 320 185" aria-hidden="true">${defs}${pic()}</svg>` : ''}<div class="card"><p class="soft">${i + 1} από ${list.length} ${q.p ? '<span class="tagp">προς προπονητή</span>' : ''}</p><h2>${q.q}</h2><div class="opts">${opts.map((o, n) => `<button class="opt" data-n="${n}">${o.x}</button>`).join('')}</div><p class="say" aria-live="polite" id="say"></p><button class="btn" id="nx" hidden>${i + 1 < list.length ? 'Επόμενη' : label}</button></div></div>`);
+    bindNav();
+    app.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+      const o = opts[b.dataset.n];
+      if (o.ok) { res.push([q.c, !tries]); beep(1); b.classList.add('ok'); b.textContent = '✓ ' + o.x; app.querySelectorAll('.opt').forEach(z => z.disabled = true); $('#say').textContent = t('right'); $('#nx').hidden = false; $('#nx').focus(); }
+      else if (!b.classList.contains('no')) { tries++; beep(0); if (pic && SHOW[q.id]) $('#pic').innerHTML = defs + SHOW[q.id](); b.classList.add('no'); b.textContent = '✗ ' + o.x; $('#say').textContent = (S.band === 'kids' && S.brief ? 'Δες την εικόνα και δοκίμασε ξανά.' : o.e + ' ' + t('retry')); }
+    });
+    $('#nx').onclick = () => { i++; i < list.length ? one() : after(res); };
+  };
+  one();
+}
+function stages() {
+  const modes = ['steer', 'trim', 'full'], free = S.band !== 'kids', done = m => S.skills.has(m === 'full' ? 'route' : m);
+  if (!free) return game(modes.find(m => !done(m)) || 'full');
+  show(topBar(t('gameT')) + `<p>Διάλεξε αποστολή, με όποια σειρά θέλεις.</p><div class="isles">${modes.map((m, n) => `<button class="isle open" data-m="${m}"><svg viewBox="-36 -36 72 72" aria-hidden="true"><circle r="34" fill="var(--sea)"/>${boat([90, 60, -50][n], 0, [45, 70, 15][n])}</svg><span><strong>${done(m) ? '★ ' : ''}${t('st')[n]}</strong><br><span class="soft">${t('si')[n]}</span></span></button>`).join('')}</div><div style="height:16px"></div><button class="btn alt" id="qz">Στο κουίζ</button>`.replace('Διάλεξε αποστολή, με όποια σειρά θέλεις.', S.band === 'adults' ? 'Επιλέξτε άσκηση, με όποια σειρά θέλετε.' : 'Διάλεξε αποστολή, με όποια σειρά θέλεις.'));
+  bindNav(); $('#qz').onclick = final; app.querySelectorAll('[data-m]').forEach(b => b.onclick = () => game(b.dataset.m));
+}
+function game(mode = 'full') {
+  const mi = ['steer', 'trim', 'full'].indexOf(mode);
+  let g = newGame(S.band, mode), on = false, raf = 0, last = 0, msg = '', msgT = 0; const inp = { l: 0, r: 0, in: 0, out: 0 };
+  show(topBar((S.band === 'kids' ? 'Βήμα ' + (mi + 1) + ': ' : '') + t('st')[mi]) + `<div class="two"><svg class="sea" id="sea" viewBox="0 0 360 440" role="img" aria-label="Χάρτης με σκάφος, άνεμο και σημαδούρες"></svg><div class="card"><div id="intro">${guide(t('si')[mi])}<p class="soft" style="margin-top:10px">${t('simple')}</p><button class="btn" id="go">Ξεκίνα</button></div>
+  <div id="play" hidden><p class="say" id="say" aria-live="polite"></p>
+  <div class="gybe" id="gy" hidden><p>${t('gybeQ')}</p><div class="row">${steps3().map((s, n) => `<button class="btn" data-s="${n}">${n + 1}. ${s}</button>`).join('')}</div></div>
+  <div class="pad">${mode === 'trim' ? '' : '<button class="btn" data-k="l">↺<br>Αριστερά</button><button class="btn" data-k="r">↻<br>Δεξιά</button>'}${mode === 'steer' ? '' : '<button class="btn alt" data-k="in">Μάζεψε<br>πανί</button><button class="btn alt" data-k="out">Λάσκαρε<br>πανί</button>'}</div>
+  <p class="soft" style="margin:10px 0 2px">Ταχύτητα</p><div class="meter"><i id="sp"></i></div>
+  <div class="row" style="margin-top:12px"><button class="btn" id="un" hidden>Ξεκόλλα</button><button class="btn alt" id="ps">Παύση</button><button class="btn alt" id="re">Από την αρχή</button><button class="btn" id="qz" hidden>Συνέχεια</button><button class="btn alt" id="sk">Προχώρα χωρίς αυτό</button></div></div></div></div>`);
+  bindNav();
+  const say = (m, hold = 0) => { msg = m; msgT = hold; if ($('#say').textContent !== m) $('#say').textContent = m; };
+  const c = g.course;
+  const draw = () => {
+    const a = norm(g.h - g.w), twa = Math.abs(a);
+    const zone = S.band === 'kids' || (S.band === 'teens' && g.t < 15);
+    let s = defs + '<path d="M0 110Q45 102 90 110T180 110T270 110T360 110M0 235Q45 227 90 235T180 235T270 235T360 235M0 355Q45 347 90 355T180 355T270 355T360 355" fill="none" stroke="var(--deep)" opacity=".22" stroke-width="2"/>';
+    if (mode !== 'trim') c.buoys.forEach((b, i) => { const done = i < g.next; s += at(b[0], b[1], `<circle r="24" fill="none" stroke="var(--ink)" stroke-width="${i === g.next ? 2.5 : 1}" stroke-dasharray="5 4" opacity="${done ? .3 : 1}"/><circle r="11" fill="${done ? 'var(--go)' : '#f2b705'}" stroke="var(--ink)" stroke-width="2"/><text class="lbl" text-anchor="middle" y="5" style="fill:${done ? 'var(--on)' : '#12313a'}">${done ? '✓' : i + 1}</text>`); });
+    if (zone) s += at(g.x, g.y, `<path d="${sector(70, g.w - NO_GO, g.w + NO_GO)}" fill="url(#hatch)" opacity=".5"/>`);
+    s += at(g.x, g.y, boat(g.h, g.w, g.boom)) + windArrow(326, 34, g.w);
+    $('#sea').innerHTML = s;
+    $('#sp').style.width = g.speed * 100 + '%';
+  };
+  const ui = () => {
+    const twa = Math.abs(norm(g.h - g.w));
+    for (const e of g.events.splice(0)) {
+      if (e === 'tack' || e === 'gybe') { S.skills.add(e); settle(); save(); }
+      if (e === 'done') { S.skills.add(mode === 'full' ? 'route' : mode); settle(); if (mode === 'full' && S.band === 'teens') { const prev = S.best; S.best = prev ? Math.min(prev, g.t) : g.t; save(); say(t('done') + ' ' + g.t.toFixed(0) + '″.' + (prev ? ' Ο καλύτερός σου χρόνος: ' + S.best.toFixed(0) + '″.' : ''), 1e9); beep(1); continue; } }
+      if (e === 'done') save(); beep(e !== 'crash');
+      say(t(e), e === 'crash' ? 6 : e === 'done' ? 1e9 : 2.5); }
+    $('#gy').hidden = !(mode !== 'trim' && twa > 145 && !g.done);
+    app.querySelectorAll('[data-s]').forEach(b => { b.classList.toggle('done', !!g.prep[b.dataset.s]); });
+    $('#un').hidden = !(g.stuck > 1.2) || g.done;
+    if (msgT <= 0) {
+      const st = sailState(twa, g.boom);
+      say(g.stuck > 1.2 ? t('stuck') : g.edge ? t('edge') : st === 'good' && mode !== 'trim' && bearingAngle(g) < NO_GO - 3 && S.band !== 'adults' ? t('zig') : t(st));
+    }
+    if (g.done) { on = false; $('#qz').hidden = false; $('#ps').hidden = true; $('#sk').hidden = true; }
+  };
+  const loop = n => { if (!on) return; const dt = clamp((n - last) / 1000 || 0, 0, .05); last = n; msgT -= dt; step(g, dt, inp.r - inp.l, inp.out - inp.in); ui(); draw(); if (on) raf = requestAnimationFrame(loop); };
+  const run = v => { on = v && !g.done; $('#ps').textContent = on ? 'Παύση' : 'Συνέχεια'; cancelAnimationFrame(raf); for (const k in inp) inp[k] = 0; if (on) { last = performance.now(); raf = requestAnimationFrame(loop); } };
+  app.querySelectorAll('[data-k]').forEach(b => { const k = b.dataset.k; b.onpointerdown = e => { try { b.setPointerCapture(e.pointerId); } catch { } inp[k] = 1; }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => inp[k] = 0; b.oncontextmenu = e => e.preventDefault(); b.onclick = e => { if (e.detail === 0) { inp[k] = 1; setTimeout(() => inp[k] = 0, 180); } }; });
+  const keys = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'out', ArrowDown: 'in' };
+  const kd = e => { if (on && keys[e.key]) { e.preventDefault(); inp[keys[e.key]] = 1; } }, ku = e => { if (keys[e.key]) inp[keys[e.key]] = 0; };
+  const hide = () => { if (document.hidden && on) run(false); };
+  addEventListener('keydown', kd); addEventListener('keyup', ku); document.addEventListener('visibilitychange', hide);
+  app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const n = +b.dataset.s; if (n && !g.prep[n - 1]) return; g.prep[n] = 1; if (n === 2) g.boom = Math.min(g.boom, 30); ui(); });
+  $('#go').onclick = () => { $('#intro').hidden = true; $('#play').hidden = false; run(true); $('[data-k]', app).focus({ preventScroll: true }); $('#sea').scrollIntoView({ block: 'start' }); };
+  $('#ps').onclick = () => run(!on); $('#un').onclick = () => { unstick(g); };
+  $('#re').onclick = () => { g = newGame(S.band, mode); msgT = 0; $('#qz').hidden = true; $('#ps').hidden = $('#sk').hidden = false; run(true); draw(); };
+  const nextUp = () => fresh1.size ? home() : S.band !== 'kids' ? stages() : mi < 2 ? game(['steer', 'trim', 'full'][mi + 1]) : final();
+  $('#qz').onclick = $('#sk').onclick = nextUp;
+  stop = () => { on = false; cancelAnimationFrame(raf); removeEventListener('keydown', kd); removeEventListener('keyup', ku); document.removeEventListener('visibilitychange', hide); };
+  window.__g = { get: () => g, inp, run };
+  draw();
+}
+function final() {
+  const list = [1, 2, 3, 4, 5].map(c => { const q = QUESTIONS.filter(x => x.band === S.band && x.c === c); return q[S.round % q.length]; });
+  S.round++;
+  list.sort((a, b) => due().includes(b.c) - due().includes(a.c));
+  quiz(list, t('quizT'), res => { learned(res); outcome(res); }, 'Τέλος');
+}
+function outcome(res) {
+  const li = (ok) => res.filter(x => x[1] === ok).map(x => `<li>${ok ? '✓' : '↻'} ${CAN[x[0]]}</li>`).join('');
+  show(topBar('Μπορώ πια να…') + wonCards() + `<div class="two"><div class="card"><ul class="can">${li(true) || '<li>Δοκίμασα ' + (res.length === 1 ? 'ένα θέμα' : res.length + ' θέματα') + '</li>'}</ul>${li(false) ? `<h2>${S.band === 'adults' ? 'Αξίζει να τα ξαναδείτε' : 'Θα τα ξαναδώ'}</h2><ul class="can">${li(false)}</ul>` : ''}</div><div class="card">${guide(res.length > 2 ? t('end') : you('Ωραία δουλειά. Η πρόοδος σώθηκε.', 'Η πρόοδος αποθηκεύτηκε.').replace(saveState.ok ? '' : /Η πρόοδος.*/, ''))}<div class="row" style="margin-top:14px"><button class="btn" id="h">Στον χάρτη</button><button class="btn alt" id="a">Άλλες ερωτήσεις</button><button class="btn alt" id="b">Στο παιχνίδι</button></div></div></div>`);
+  bindNav(); $('#h').onclick = home; $('#a').onclick = final; $('#b').onclick = () => S.band === 'kids' ? game('full') : stages();
+}
+$('#rBand').onchange = e => setBand(e.target.value);
+$('#rW').onchange = e => { $('#frame').style.maxWidth = e.target.value ? e.target.value + 'px' : ''; };
+$('#rS').onchange = e => { app.dataset.size = e.target.value; };
+$('#rF').onchange = e => { failing = !!e.target.value; mem = failing ? read0() : mem; save(); S.ready && S.band ? home() : boats(); };
+function read0() { const f = failing; failing = false; const l = read(); failing = f; return l; }
+$('#rD').onchange = e => { dayShift = +e.target.value; if (S.ready && S.band) home(); };
+addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+addEventListener('storage', e => { if (e.key === KEY && S.ready && !read().some(b => b.id === S.id)) { S.ready = false; boats(); } });
+try { navigator.storage && navigator.storage.persist && navigator.storage.persisted && navigator.storage.persisted(); } catch { }
+window.__p = { boats, pick, progress, settings, review, restore, parse, merge, clean, pack, read, write, save, due, S, setBand, home, lesson, game, stages, dock, reading, final, ages };
+boats();
+</script>
+</body>
+</html>
