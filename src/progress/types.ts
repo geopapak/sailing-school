@@ -54,6 +54,7 @@ export interface StoreStatus {
 }
 
 export interface ProgressStore {
+  // Reading and saving never reject. Deleting rejects when the device did not do it.
   list(): Promise<Boat[]>;
   load(id: string): Promise<Boat | null>;
   save(boat: Boat): Promise<SaveResult>;
