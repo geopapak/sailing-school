@@ -1,0 +1,9 @@
+[
+  {
+    "id": "wind.direction",
+    "island": "wind",
+    "goal": "Βρίσκω από πού έρχεται ο άνεμος με δύο σημάδια",
+    "prerequisites": [],
+    "reviewedBy": ["sailor"]
+  }
+]
