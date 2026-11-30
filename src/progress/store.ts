@@ -15,13 +15,13 @@ class Timeout extends Error {}
 const isNewer = (e: unknown) => e instanceof NewerData || (e as Error | null)?.name === 'VersionError';
 
 /** Reads the stored record. `broken`: something in it could not be read and must be set aside. */
-export function readRecord(raw: unknown): { fleet: Boat[]; broken: boolean } {
-  if (raw === undefined) return { fleet: [], broken: false };
-  const { schema, boats } = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+export function readRecord(raw: unknown): { fleet: Boat[]; broken: boolean; savedAt: number } {
+  if (raw === undefined) return { fleet: [], broken: false, savedAt: 0 };
+  const { schema, boats, savedAt } = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
   if (Number.isInteger(schema) && (schema as number) > 1) throw new NewerData();
-  if (schema !== 1 || !Array.isArray(boats)) return { fleet: [], broken: true };
+  if (schema !== 1 || !Array.isArray(boats)) return { fleet: [], broken: true, savedAt: 0 };
   const fleet = boats.map(readBoat).filter((b) => b !== null);
-  return { fleet, broken: fleet.length !== boats.length };
+  return { fleet, broken: fleet.length !== boats.length, savedAt: typeof savedAt === 'number' ? savedAt : 0 };
 }
 
 export interface LiveStore extends ProgressStore {
@@ -83,7 +83,7 @@ export function createStore({ timeout = 4000, now = Date.now } = {}): LiveStore 
     // Handled here too, so that an abort is never an unhandled rejection.
     tx.done.catch(() => undefined);
     const raw: unknown = await tx.store.get(FLEET);
-    const { fleet, broken } = readRecord(raw);
+    const { fleet, broken, savedAt } = readRecord(raw);
     let next = fleet;
     const left: Boat[] = [];
     for (const boat of clear ? [] : pending) {
@@ -93,11 +93,12 @@ export function createStore({ timeout = 4000, now = Date.now } = {}): LiveStore 
     }
     next = change(next);
     const write = next !== fleet || broken;
+    const at = write ? now() : savedAt;
     if (clear) await tx.store.clear();
     else if (broken) await tx.store.put(raw, `broken-${now()}`);
-    if (write && !(clear && next.length === 0)) await tx.store.put({ schema: 1, boats: next }, FLEET);
+    if (write && !(clear && next.length === 0)) await tx.store.put({ schema: 1, boats: next, savedAt: at }, FLEET);
     await tx.done;
-    return { next, left, write: write || clear, broken: broken && !clear };
+    return { next, left, savedAt: at, broken: broken && !clear };
   }
 
   // A late open must not keep the old connection alive.
@@ -127,7 +128,7 @@ export function createStore({ timeout = 4000, now = Date.now } = {}): LiveStore 
         for (const b of stored) seen.add(b.id);
         setStatus({
           failing: pending.length > 0,
-          ...(done.write && { savedAt: now() }),
+          savedAt: done.savedAt,
           ...(done.broken && { rescued: true }),
         });
         return true;

@@ -47,7 +47,7 @@ export type ImportResult =
   | { status: 'not-ours' | 'newer' | 'too-large' };
 
 export interface StoreStatus {
-  savedAt: number; // 0: not yet
+  savedAt: number; // last write on this device, by any tab; 0: never
   failing: boolean;
   readOnly: boolean; // data of a newer version: shown as such, never overwritten
   rescued: boolean; // unreadable data was set aside

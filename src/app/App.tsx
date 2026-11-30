@@ -5,10 +5,11 @@ import { createStore } from '../progress/store';
 import type { Boat } from '../progress/types';
 import { ui } from '../ui/text';
 import { Ages, Boats, Dock, Home, Reading } from './screens';
+import { Settings } from './Settings';
 
 const store = createStore();
 const RETRY = 5000;
-type Screen = 'start' | 'age' | 'reading' | 'dock' | 'home';
+type Screen = 'start' | 'age' | 'reading' | 'dock' | 'home' | 'settings';
 
 export function App() {
   const status = useSyncExternalStore(store.subscribe, store.status);
@@ -45,7 +46,7 @@ export function App() {
 
   const known = boats?.some((b) => b.id === boat?.id) ?? false;
   const band: AgeBand | '' = boat?.band ?? '';
-  const needsBand = screen === 'reading' || screen === 'dock' || screen === 'home';
+  const needsBand = screen === 'reading' || screen === 'dock' || screen === 'home' || screen === 'settings';
   const shown: Screen = needsBand && !band ? 'start' : screen;
   const look = needsBand ? band : '';
 
@@ -93,6 +94,19 @@ export function App() {
     go('age');
   };
 
+  const leave = () => {
+    setBoat(null);
+    go('start');
+  };
+  const deleted = async () => {
+    await refresh();
+    leave();
+  };
+  const restored = async () => {
+    if (boat) setBoat(await store.load(boat.id));
+    await refresh();
+  };
+
   const view = () => {
     if (boats === null) return <h1>{ui.appName}</h1>;
     if (shown === 'start' && boats.length > 0)
@@ -108,7 +122,22 @@ export function App() {
       );
     if (shown === 'start' || shown === 'age' || !boat || !band) return <Ages onPick={pickBand} />;
     if (shown === 'reading') return <Reading onPick={pickReading} />;
-    if (shown === 'home') return <Home boat={boat} band={band} />;
+    if (shown === 'home') return <Home boat={boat} band={band} onSettings={() => go('settings')} />;
+    if (shown === 'settings')
+      return (
+        <Settings
+          boat={boat}
+          band={band}
+          store={store}
+          status={status}
+          onMap={() => go('home')}
+          onLook={() => go('dock')}
+          onAge={() => go('age')}
+          onOther={leave}
+          onRestored={() => void restored()}
+          onDeleted={() => void deleted()}
+        />
+      );
     return (
       <Dock
         boat={boat}

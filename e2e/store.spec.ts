@@ -101,7 +101,8 @@ test('progress survives a reload, with its time', async ({ page }) => {
   expect((await status(page)).savedAt).toBeGreaterThan(0);
   await start(page);
   expect(skills(await list(page))).toEqual([['tack']]);
-  expect(await status(page)).toEqual({ savedAt: 0, failing: false, readOnly: false, rescued: false });
+  expect(await status(page)).toEqual({ savedAt: expect.any(Number), failing: false, readOnly: false, rescued: false });
+  expect((await status(page)).savedAt).toBeGreaterThan(1e12);
 });
 
 test('two tabs that write at the same time lose no skill', async ({ context }) => {

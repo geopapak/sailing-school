@@ -138,9 +138,14 @@ export function Boats({ boats, onPick, onNew }: { boats: Boat[]; onPick: (boat: 
 const ISLANDS = Object.keys(islandArt) as IslandArt[];
 
 /** The map. Islands open one by one, starting with the wind (S-007). */
-export function Home({ boat, band }: { boat: Boat; band: AgeBand }) {
+export function Home({ boat, band, onSettings }: { boat: Boat; band: AgeBand; onSettings: () => void }) {
   return (
     <>
+      <div className="row end">
+        <button className="btn alt" onClick={onSettings}>
+          {ui.settings}
+        </button>
+      </div>
       <h1 tabIndex={-1}>{bandText[band].home}</h1>
       {band === 'kids' && (
         <div className="guide">
