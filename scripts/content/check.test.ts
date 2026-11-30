@@ -46,6 +46,7 @@ test.each<[string, string, (json: any) => void, string]>([
   ['blank text', KIDS, (f) => (f.lessons[0].title = ' '), 'starts or ends with a space'],
   ['HTML in text', KIDS, (f) => (f.lessons[0].text = '<b>x</b>'), 'must not contain'],
   ['empty ui text', 'el/ui.json', (f) => (f.appName = ''), 'appName: empty text'],
+  ['text missing for one band', 'el/teens/ui.json', (f) => delete f.home, 'el/teens/ui.json: missing home'],
   ['unknown field', KIDS, (f) => (f.questions[0].extra = 1), 'extra'],
   ['duplicate id', KIDS, (f) => (f.questions[1].id = 'K1a'), 'K1a: duplicate id'],
   ['duplicate id across bands', KIDS, (f) => (f.questions[1].id = 'T1a'), 'T1a: duplicate id'],

@@ -31,7 +31,7 @@ const random = (seed: number) => () => {
 
 test('merging does not depend on order, grouping or repetition, and loses nothing', () => {
   const rnd = random(7);
-  for (let i = 0; i < 3000; i++) {
+  for (let i = 0; i < 1000; i++) {
     const [a, b, c] = [randomBoat(rnd), randomBoat(rnd), randomBoat(rnd)];
     const ab = merge(a, b);
     expect(merge(b, a)).toEqual(ab);

@@ -12,7 +12,7 @@ const textRules = [
   `JSXElement > JSXExpressionContainer > Literal[value=${LETTER}]`,
   `JSXElement > JSXExpressionContainer > TemplateLiteral > TemplateElement[value.raw=${LETTER}]`,
   `JSXAttribute[name.name=${SPOKEN}] Literal[value=${LETTER}]`,
-  `JSXAttribute[name.name=${SPOKEN}] TemplateElement[value.raw=${LETTER}]`,
+  `JSXAttribute[name.name=${SPOKEN}] :not(MemberExpression) > TemplateLiteral > TemplateElement[value.raw=${LETTER}]`,
   `Literal[value=${GREEK}]`,
   `TemplateElement[value.raw=${GREEK}]`,
 ].map((selector) => ({ selector, message: text }));
