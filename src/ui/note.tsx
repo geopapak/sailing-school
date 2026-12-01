@@ -7,6 +7,8 @@ import { ui } from './text';
 const LINES = {
   warn: 'M28 12L50 52H6ZM28 28V38M28 45V46',
   turn: 'M46 24A20 20 0 1 0 48 40M46 10V24H32',
+  up: 'M28 54V16M12 30L28 14L44 30',
+  ok: 'M10 34L23 47L46 18',
 };
 export interface NoteData {
   icon: keyof typeof LINES;

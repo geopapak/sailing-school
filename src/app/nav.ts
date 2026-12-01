@@ -6,12 +6,14 @@ export const current = (): Screen => path().at(-1) ?? 'start';
 
 let begun = false;
 /** After a reload the old entries are still there: start from the first one, or Back seems dead. */
-export function begin() {
+export async function begin() {
   if (begun) return;
   begun = true;
   const depth = path().length - 1;
-  if (depth > 0) history.go(-depth);
-  else history.replaceState({ path: ['start'] }, '');
+  if (depth <= 0) return history.replaceState({ path: ['start'] }, '');
+  const there = new Promise((done) => addEventListener('popstate', done, { once: true }));
+  history.go(-depth);
+  await Promise.race([there, new Promise((done) => setTimeout(done, 500))]);
 }
 
 /**

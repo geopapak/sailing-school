@@ -42,7 +42,7 @@ h2 { margin: 0 0 6px; font: var(--head) calc(var(--u) * 1.2) / 1.2 var(--font); 
 p { margin: 0 0 12px; max-width: 62ch; }
 button, select { font: inherit; color: inherit; touch-action: manipulation; }
 button { cursor: pointer; }
-:is(button, input, select, summary):focus-visible, label.file:has(:focus-visible) { outline: 3px solid var(--hot); outline-offset: 3px; }
+:is(button, input, select, summary):focus-visible, :is(label.file, .pick-file):has(:focus-visible) { outline: 3px solid var(--hot); outline-offset: 3px; }
 .soft { color: var(--soft); font-size: calc(var(--u) * 0.92); }
 .btn {
   min-height: var(--tap); max-width: 100%; padding: 8px 20px; font-weight: 700;
@@ -52,6 +52,7 @@ button { cursor: pointer; }
 .btn.alt { background: transparent; color: var(--act); }
 .warn { border: 3px solid var(--hot); border-radius: var(--rad); padding: 10px 14px; margin-top: 16px; }
 .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.row + .row { margin-top: 24px; } /* deleting is never right under the backup */
 .row.end { justify-content: flex-end; }
 .say { min-height: calc(var(--u) * 3); margin-top: 12px; font-weight: 600; }
 summary::-webkit-details-marker { display: none; }
@@ -74,12 +75,17 @@ label.file input { position: absolute; inset: 0; width: 100%; height: 100%; opac
 .line { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
 .hot .line { stroke: var(--hot); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.steps { display: grid; gap: 10px; margin: 0 0 12px; padding-left: 1.4em; }
+.steps .row { margin-top: 8px; }
+.steps li::marker { font-weight: 700; }
 .ages, .isles, .two { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); margin: 16px 0; }
 .age, .isle {
   display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; align-items: center; width: 100%; min-height: 88px;
   padding: 12px; text-align: left; background: var(--card); border: var(--bw) solid var(--line); border-radius: var(--rad);
 }
 .isle.open { border: 3px solid var(--act); }
+.pick-file { position: relative; cursor: pointer; }
+.pick-file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .isle.later { border-style: dashed; background: transparent; }
 .isle svg { width: 64px; height: 64px; }
 .isle .soft, .isle strong, .age strong { display: block; }
