@@ -8,7 +8,7 @@ test('starts without errors, foreign requests or cookies', async ({ page, baseUR
   page.on('request', (r) => !r.url().startsWith(baseURL!) && problems.push(r.url()));
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.getByText('νεότερο browser')).toHaveCount(0);
+  await expect(page.getByText('Φορτώνει…')).toHaveCount(0);
   expect(problems).toEqual([]);
   expect(await context.cookies()).toEqual([]);
 });
@@ -30,7 +30,10 @@ test('shows the static message when scripts do not run', async ({ browser, baseU
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto(baseURL!);
-  await expect(page.getByText('νεότερο browser')).toBeVisible();
+  await expect(page.getByText('Φορτώνει…')).toBeVisible();
+  await expect(page.getByText('νεότερος περιηγητής')).toBeHidden();
+  await expect(page.getByText('νεότερος περιηγητής')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('Φορτώνει…')).toBeHidden();
   await context.close();
 });
 

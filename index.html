@@ -9,7 +9,16 @@
   </head>
   <body>
     <!-- Replaced when the app starts. Stays visible on browsers that cannot run it. -->
-    <div id="root"><p>Αν αυτό το μήνυμα δεν φύγει, η συσκευή χρειάζεται νεότερο browser.</p></div>
+    <div id="root">
+      <main>
+        <h1>Sailing School</h1>
+        <p class="boot-wait">Φορτώνει…</p>
+        <div class="boot-slow">
+          <p>Δεν άνοιξε. Έλεγξε το ίντερνετ και δοκίμασε ξανά. Αν επιμένει, ίσως χρειάζεται νεότερος περιηγητής.</p>
+          <a class="btn" href="/">Δοκιμή ξανά</a>
+        </div>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -3,14 +3,16 @@ import type { AgeBand } from '../content/types';
 import { MAX_BACKUP_BYTES } from '../progress/fleet';
 import type { LiveStore } from '../progress/store';
 import type { Boat, ImportResult, StoreStatus } from '../progress/types';
-import { ui } from '../ui/text';
-import { giveBackup } from './backup';
+import { Grown, Title } from '../ui/note';
+import { fill, textFor, type Text } from '../ui/text';
+import type { Backup } from './backup';
 
 interface Props {
   boat: Boat;
   band: AgeBand;
   store: LiveStore;
   status: StoreStatus;
+  backup: Backup;
   onMap: () => void;
   onLook: () => void;
   onAge: () => void;
@@ -20,10 +22,7 @@ interface Props {
   onDeleted: () => void;
 }
 
-const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (whole, key: string) => String(values[key] ?? whole));
-
-function savedLine({ savedAt, failing, readOnly }: StoreStatus) {
+function savedLine(ui: Text, { savedAt, failing, readOnly }: StoreStatus) {
   if (failing || readOnly || !savedAt) return ui.notSaved;
   const at = new Date(savedAt);
   const today = at.toDateString() === new Date().toDateString();
@@ -36,16 +35,20 @@ function savedLine({ savedAt, failing, readOnly }: StoreStatus) {
   return fill(ui.saved, { time });
 }
 
-function restoredLine(result: ImportResult) {
+function restoredLine(ui: Text, result: ImportResult) {
   if (result.status === 'newer') return ui.restoreNewer;
+  if (result.status === 'too-large') return ui.restoreTooLarge;
   if (result.status !== 'ok') return ui.restoreNotOurs;
+  if (result.came === 1 && result.total === 1) return ui.restoredOne;
   const line = fill(ui.restored, { came: result.came, total: result.total });
   return result.came < result.total ? `${line} ${ui.restoredFull}` : line;
 }
 
-export function Settings({ boat, band, store, status, onMap, onLook, onAge, onOther, onRestored, onDeleted }: Props) {
-  const [backup, setBackup] = useState('');
-  const [said, say] = useState('');
+export function Settings({ boat, band, store, status, backup, onMap, onLook, onAge, onOther, onRestored, onDeleted }: Props) {
+  const ui = textFor(band);
+  const [said, setSaid] = useState({ text: '', n: 0 });
+  // A new node each time: the same message twice is still announced.
+  const say = (text: string) => setSaid((was) => ({ text, n: was.n + 1 }));
   const [asking, ask] = useState<'one' | 'all' | null>(null);
   const [busy, setBusy] = useState(false);
   const keep = useRef<HTMLButtonElement>(null);
@@ -53,15 +56,12 @@ export function Settings({ boat, band, store, status, onMap, onLook, onAge, onOt
   const all = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    void store.exportBackup().then(setBackup);
-  }, [store]);
-  useEffect(() => {
     if (asking) keep.current?.focus();
   }, [asking]);
 
   const give = async () => {
-    const result = await giveBackup(backup);
-    say(ui[`export.${result}`]);
+    const result = await backup.give();
+    if (result) say(ui[`export.${result}`]);
   };
   const restore = async (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.target;
@@ -71,11 +71,8 @@ export function Settings({ boat, band, store, status, onMap, onLook, onAge, onOt
     try {
       const result: ImportResult =
         file.size > MAX_BACKUP_BYTES ? { status: 'too-large' } : await store.importBackup(await file.text());
-      say(restoredLine(result));
-      if (result.status === 'ok') {
-        setBackup(await store.exportBackup());
-        onRestored();
-      }
+      say(restoredLine(ui, result));
+      if (result.status === 'ok') onRestored();
     } catch {
       say(ui['export.failed']); // the file could not be read
     }
@@ -101,7 +98,7 @@ export function Settings({ boat, band, store, status, onMap, onLook, onAge, onOt
     <>
       <p className="soft">{ui.dataWhere}</p>
       <div className="row">
-        <button className="btn" disabled={!backup} onClick={() => void give()}>
+        <button className="btn" disabled={!backup.ready} onClick={() => void give()}>
           {ui.keepBackup}
         </button>
         <label className="btn alt file">
@@ -109,9 +106,6 @@ export function Settings({ boat, band, store, status, onMap, onLook, onAge, onOt
           <input type="file" accept=".txt,text/plain" onChange={(e) => void restore(e)} />
         </label>
       </div>
-      <p className="say" aria-live="polite">
-        {said}
-      </p>
       <div className="row">
         <button ref={one} className="btn alt" onClick={() => ask('one')}>
           {ui.deleteOne}
@@ -121,11 +115,11 @@ export function Settings({ boat, band, store, status, onMap, onLook, onAge, onOt
         </button>
       </div>
       {asking && (
-        <div className="warn" role="group" aria-labelledby="sure">
+        <div className="warn" role="group" aria-labelledby="sure" onKeyDown={(e) => e.key === 'Escape' && !busy && cancel()}>
           <p id="sure">{asking === 'all' ? ui.sureAll : fill(ui.sureOne, { name: ui[`name.${boat.name}`] })}</p>
           <div className="row">
             <button ref={keep} className="btn" disabled={busy} onClick={cancel}>
-              {ui.sureNo}
+              {asking === 'all' ? ui.sureNo : ui.sureNoOne}
             </button>
             <button className="btn alt" disabled={busy} onClick={() => void remove()}>
               {ui.sureYes}
@@ -143,7 +137,7 @@ export function Settings({ boat, band, store, status, onMap, onLook, onAge, onOt
           {ui.toMap}
         </button>
       </div>
-      <h1 tabIndex={-1}>{ui.settings}</h1>
+      <Title>{ui.settings}</Title>
       <div className="two">
         <div className="card">
           <div className="row">
@@ -160,15 +154,11 @@ export function Settings({ boat, band, store, status, onMap, onLook, onAge, onOt
         </div>
         <div className="card">
           <h2>{ui.progress}</h2>
-          <p className="soft">{savedLine(status)}</p>
-          {band === 'kids' ? (
-            <details>
-              <summary>{ui.withAdult}</summary>
-              {data}
-            </details>
-          ) : (
-            data
-          )}
+          <p className="soft">{savedLine(ui, status)}</p>
+          <Grown band={band}>{data}</Grown>
+          <p className="say" aria-live="polite">
+            <span key={said.n}>{said.text}</span>
+          </p>
         </div>
       </div>
     </>

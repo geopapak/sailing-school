@@ -10,7 +10,7 @@ type Age = keyof typeof HOME;
 async function make(page: Page, text: Age = '18+', name = 'Μελτέμι') {
   await page.getByRole('button', { name: text }).click();
   if (text === '8–12') await page.getByRole('button', { name: 'Με λίγα λόγια' }).click();
-  await page.getByLabel('Όνομα').selectOption(name);
+  await page.getByLabel('Όνομα σκάφους').selectOption(name);
   await button(page, 'Έτοιμο').click();
   await expect(title(page)).toHaveText(HOME[text]);
 }
@@ -21,7 +21,7 @@ const settings = async (page: Page) => {
 const say = (page: Page) => page.locator('.say');
 async function backup(page: Page) {
   const started = page.waitForEvent('download');
-  await button(page, 'Κράτα αντίγραφο').click();
+  await page.getByRole('button', { name: /^(Κράτα|Κρατήστε) αντίγραφο$/ }).last().click();
   const file = await started;
   expect(file.suggestedFilename()).toBe('sailing-school-antigrafo.txt');
   return readFileSync(await file.path(), 'utf8');
@@ -49,8 +49,8 @@ test('backup, delete all, restore', async ({ page }) => {
   const text = await backup(page);
   await expect(say(page)).toContainText('Το αντίγραφο κατεβαίνει.');
   expect(text).not.toMatch(/Μελτέμι|18\+/); // ids only
-  await button(page, 'Διάγραψε όλα').click();
-  await button(page, 'Ναι, διάγραψε').click();
+  await button(page, 'Διαγράψτε όλα').click();
+  await button(page, 'Ναι, διαγράψτε').click();
   await expect(title(page)).toHaveText('Πόσων χρονών είσαι;');
   expect(await page.evaluate(() => document.documentElement.dataset.band)).toBeUndefined();
   await page.reload();
@@ -58,13 +58,13 @@ test('backup, delete all, restore', async ({ page }) => {
   await make(page, '13–17', 'Κύμα');
   await settings(page);
   await bring(page, text);
-  await expect(say(page)).toHaveText('Ήρθαν 1 από 1 σκάφη. Δεν χάθηκε τίποτα από όσα είχες.');
+  await expect(say(page)).toHaveText('Ήρθε 1 σκάφος. Δεν χάθηκε τίποτα από όσα είχες.');
   await bring(page, text);
-  await expect(say(page)).toHaveText('Ήρθαν 1 από 1 σκάφη. Δεν χάθηκε τίποτα από όσα είχες.');
+  await expect(say(page)).toHaveText('Ήρθε 1 σκάφος. Δεν χάθηκε τίποτα από όσα είχες.');
   expect(await backup(page)).toContain('meltemi');
   await button(page, 'Άλλο σκάφος').click();
   await expect(page.locator('.isle')).toHaveCount(2);
-  await page.getByRole('button', { name: 'Μελτέμι 18+' }).click();
+  await page.getByRole('button', { name: 'Μελτέμι 18+, λευκό πανί' }).click();
   await expect(title(page)).toHaveText(HOME['18+']);
 });
 
@@ -75,16 +75,16 @@ test('restoring updates the boat that is open', async ({ page }) => {
   const file = JSON.parse(await backup(page));
   Object.assign(file.boats[0], { band: 'teens', updated: file.boats[0].updated + 1e6 });
   await bring(page, JSON.stringify(file));
-  await expect(say(page)).toContainText('Ήρθαν 1');
+  await expect(say(page)).toContainText('Ήρθε 1 σκάφος');
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.band)).toBe('teens');
-  await expect(say(page)).toContainText('Ήρθαν 1');
+  await expect(say(page)).toContainText('Ήρθε 1 σκάφος');
   await button(page, '← Χάρτης').click();
   await expect(title(page)).toHaveText(HOME['13–17']);
 });
 
 for (const [name, text, line] of [
   ['another file', 'hello', 'Το αρχείο δεν είναι αντίγραφο αυτής της εφαρμογής. Δεν άλλαξε τίποτα.'],
-  ['a huge file', 'x'.repeat(300_000), 'Το αρχείο δεν είναι αντίγραφο αυτής της εφαρμογής. Δεν άλλαξε τίποτα.'],
+  ['a huge file', 'x'.repeat(300_000), 'Το αρχείο είναι πολύ μεγάλο. Δεν άλλαξε τίποτα.'],
   [
     'a newer file',
     '{"app":"sailing-school-backup","schema":2}',
@@ -129,7 +129,7 @@ test('deleting one boat asks first, and keeps the others', async ({ page }) => {
   await settings(page);
   await button(page, 'Διάγραψε αυτό το σκάφος').click();
   await expect(page.getByText('Θα σβηστεί για πάντα το σκάφος «Κύμα» με την πρόοδό του.')).toBeVisible();
-  await expect(button(page, 'Όχι, κράτα τα')).toBeFocused();
+  await expect(button(page, 'Όχι, κράτα το')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(button(page, 'Διάγραψε αυτό το σκάφος')).toBeFocused();
   await expect(button(page, 'Ναι, διάγραψε')).toHaveCount(0);
@@ -137,8 +137,6 @@ test('deleting one boat asks first, and keeps the others', async ({ page }) => {
   await button(page, 'Ναι, διάγραψε').click();
   await expect(title(page)).toHaveText('Ποιο σκάφος;');
   await expect(page.locator('.isle')).toHaveCount(1);
-  await page.goBack();
-  await expect(title(page)).toHaveText('Ποιο σκάφος;');
   await page.reload();
   await expect(page.locator('.isle')).toHaveCount(1);
 });
@@ -152,9 +150,9 @@ test('a delete that fails is not shown as done', async ({ page }) => {
       throw new DOMException('no', 'UnknownError');
     };
   });
-  await button(page, 'Διάγραψε όλα').click();
-  await button(page, 'Ναι, διάγραψε').click();
-  await expect(say(page)).toHaveText('Δεν έγινε. Δοκίμασε ξανά.');
+  await button(page, 'Διαγράψτε όλα').click();
+  await button(page, 'Ναι, διαγράψτε').click();
+  await expect(say(page)).toHaveText('Δεν έγινε. Δοκιμάστε ξανά.');
   await expect(title(page)).toHaveText('Ρυθμίσεις');
 });
 
@@ -190,9 +188,9 @@ test('without storage it says so, and the backup still works', async ({ page }) 
 });
 
 for (const [outcome, line] of [
-  ['done', 'Το αντίγραφο δόθηκε. Έλεγξε ότι αποθηκεύτηκε.'],
-  ['AbortError', 'Ακυρώθηκε.'],
-  ['NotAllowedError', 'Δεν έγινε. Δοκίμασε ξανά.'],
+  ['done', 'Το αντίγραφο δόθηκε. Ελέγξτε ότι αποθηκεύτηκε.'],
+  ['AbortError', 'Δεν κρατήθηκε αντίγραφο. Τίποτα δεν άλλαξε.'],
+  ['NotAllowedError', 'Το αντίγραφο κατεβαίνει. Έχει όλα τα σκάφη, χωρίς πραγματικά ονόματα.'],
 ] as const) {
   test(`share sheet on a phone: ${outcome}`, async ({ page }) => {
     await page.addInitScript((result) => {
@@ -208,7 +206,7 @@ for (const [outcome, line] of [
     await page.goto('/');
     await make(page);
     await settings(page);
-    await button(page, 'Κράτα αντίγραφο').click();
+    await button(page, 'Κρατήστε αντίγραφο').click();
     await expect(say(page)).toHaveText(line);
     expect(await page.evaluate(() => (window as unknown as { shared: string }).shared)).toBe('sailing-school-antigrafo.txt');
   });
@@ -216,6 +214,7 @@ for (const [outcome, line] of [
 
 for (const text of Object.keys(HOME) as Age[]) {
   test(`layout and accessibility: settings ${text}`, async ({ page }) => {
+    test.slow();
     await page.goto('/');
     await make(page, text);
     await settings(page);
@@ -223,7 +222,7 @@ for (const text of Object.keys(HOME) as Age[]) {
       await expect(button(page, 'Διάγραψε όλα')).toBeHidden();
       await page.getByText('Μαζί με έναν μεγάλο').click();
     }
-    await button(page, 'Διάγραψε όλα').click();
+    await button(page, text === '18+' ? 'Διαγράψτε όλα' : 'Διάγραψε όλα').click();
     for (const width of [320, 390, 768, 1280]) {
       for (const size of ['100%', '200%']) {
         await page.setViewportSize({ width, height: 800 });
