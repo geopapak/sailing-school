@@ -159,7 +159,8 @@ test('a newer version in another tab is announced', async ({ context }) => {
 test('works with the keyboard alone', async ({ page, browserName }) => {
   test.skip(browserName === 'webkit', 'Safari moves focus to buttons only when the user turns that on');
   await page.goto('/');
-  await expect(title(page)).toBeVisible();
+  // The loading screen has a title too: wait for the app itself, or the keys go nowhere.
+  await expect(age(page, '13–17')).toBeVisible();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await expect(age(page, '13–17')).toBeFocused();
