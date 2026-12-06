@@ -12,6 +12,8 @@
 - Τα δεδομένα της αρχικής οθόνης είναι **απομονωμένα από το Safari** (ίδια σελίδα). **Α** → όποιος παίξει στο Safari και μετά εγκαταστήσει, πιθανότατα ξεκινά από το μηδέν. Δεν δοκιμάστηκε σε συσκευή.
 - `persist()`: κριτήρια, με παράδειγμα την αρχική οθόνη ([WebKit, 10/8/2023](https://webkit.org/blog/14403/updates-to-storage-policy/)). **Α**, αλλά παλιό. Μια τρίτη σελίδα λέει ότι αρνείται πάντα στο iOS: δεν τη δεχόμαστε, θέλει δοκιμή.
 - Δύο καρτέλες: η παλιά πρέπει να κλείνει τη σύνδεση στο `versionchange`, αλλιώς η αναβάθμιση περιμένει ([W3C](https://www.w3.org/TR/IndexedDB/)). **Β**
+- Χαμένη σύνδεση IndexedDB στο iOS («Connection to Indexed Database server lost»): το ζήτημα έκλεισε ως αλλαγή του iOS (17.6/18), αλλά υπάρχουν αναφορές ότι συνεχίζει ως 10/10/2025, και ότι ούτε νέο άνοιγμα ούτε ανανέωση βοηθά πάντα ([WebKit](https://bugs.webkit.org/show_bug.cgi?id=273827)). **Α** → μνήμη, νέα προσπάθεια, καθαρό μήνυμα, αντίγραφο και χωρίς συσκευή.
+- `durability: strict`: η συναλλαγή ολοκληρώνεται αφού επιβεβαιωθεί η εγγραφή ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/IDBTransaction/durability)). **Α**
 
 ### Ενημέρωση
 - `vite-plugin-pwa`: το `autoUpdate` μπορεί να χάσει ό,τι είναι σε εξέλιξη, και η αλλαγή από `autoUpdate` σε `prompt` αργότερα είναι δύσκολη. Το `cleanupOutdatedCaches` μένει ενεργό ([1](https://vite-pwa-org.netlify.app/guide/prompt-for-update), [2](https://vite-pwa-org.netlify.app/guide/auto-update)). **Α** → `prompt` από την αρχή.
