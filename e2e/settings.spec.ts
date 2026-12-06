@@ -222,6 +222,8 @@ for (const text of Object.keys(HOME) as Age[]) {
       await expect(button(page, 'Διάγραψε όλα')).toBeHidden();
       await page.getByText('Μαζί με έναν μεγάλο').click();
     }
+    const [bringBox, deleteBox] = [await page.locator('label.file').boundingBox(), await page.getByRole('button', { name: /αυτό το σκάφος/ }).boundingBox()];
+    expect(deleteBox!.y - bringBox!.y - bringBox!.height).toBeGreaterThanOrEqual(16);
     await button(page, text === '18+' ? 'Διαγράψτε όλα' : 'Διάγραψε όλα').click();
     for (const width of [320, 390, 768, 1280]) {
       for (const size of ['100%', '200%']) {

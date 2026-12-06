@@ -8,8 +8,11 @@ import { textFor, ui } from '../ui/text';
 import { useBackup } from './backup';
 import { begin, current, moveTo, type Screen } from './nav';
 import { Ages, Boats, Dock, Home, Reading } from './screens';
+import { fromIcon } from './install';
 import { Settings } from './Settings';
 import { useTapGuard } from './taps';
+import { updates } from './updates';
+import { Welcome } from './Welcome';
 
 const store = createStore();
 const RETRY = 5000;
@@ -41,23 +44,34 @@ export function App() {
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   const leaving = useRef(false);
+  const update = useSyncExternalStore(updates.subscribe, updates.get);
   const [backupLine, setBackupLine] = useState('');
+  const [kept, setKept] = useState(false); // a backup was given, so an update may lose nothing
 
   const refresh = () => store.list().then(setBoats);
   const go = (next: Screen) => {
     setGone(false);
+    if (next === 'home') updates.arrive();
     if (moveTo(next)) setScreen(next);
   };
   useEffect(() => {
-    begin();
+    const here = begin();
     const back = () => {
       setScreen(current());
+      if (current() === 'home') updates.arrive();
       if (leaving.current) setBoat(null);
       leaving.current = false;
       void store.list().then(setBoats);
     };
     addEventListener('popstate', back);
-    void firstList().then(setBoats);
+    const resumed = updates.resume();
+    void Promise.all([firstList(), here]).then(([list]) => {
+      setBoats(list);
+      const open = list.find((b) => b.id === resumed);
+      if (!open?.band) return;
+      setBoat(open);
+      if (moveTo('home')) setScreen('home');
+    });
     // Another tab may have changed them meanwhile.
     const seen = () => document.visibilityState === 'visible' && void store.list().then(setBoats);
     document.addEventListener('visibilitychange', seen);
@@ -107,6 +121,7 @@ export function App() {
   };
   /** Shows the change at once. False: the boat could not be kept, and the list is on screen. */
   const keep = async (next: Boat) => {
+    setKept(false);
     setBoat(next);
     const result = await store.save(next);
     await refresh();
@@ -143,20 +158,43 @@ export function App() {
     await refresh();
   };
 
+  /** Everything is on the device. */
+  const flushed = async () => {
+    await refresh();
+    const now = store.status();
+    return !now.failing && !now.readOnly;
+  };
+
   const note = ((): NoteData | null => {
     const text = textFor(band);
     if (status.readOnly) {
       const actions = (
-        <button className="btn" onClick={() => location.reload()}>
+        <button className="btn" onClick={() => void updates.reopen()}>
           {text.reopen}
         </button>
       );
       return { icon: 'warn', hot: true, title: text.newerTitle, body: text.newerBody, actions };
     }
+    if (update === 'updating') return { icon: 'turn', title: text.updatingTitle, body: text.updatingBody };
+    const offered = update === 'ready' && shown === 'home';
+    if (unsaved && offered && kept) {
+      const actions = (
+        <div className="row">
+          <button className="btn" onClick={() => void updates.apply('', () => Promise.resolve(true))}>
+            {text.keptYes}
+          </button>
+          <button className="btn alt" onClick={() => setKept(false)}>
+            {text.keptNo}
+          </button>
+        </div>
+      );
+      return { icon: 'warn', hot: true, title: text.keptTitle, body: text.keptBody, actions };
+    }
     if (unsaved) {
       const give = async () => {
         const result = await backup.give();
         if (result) setBackupLine(text[`export.${result}`]);
+        if (result && result !== 'cancelled') setKept(true);
       };
       const actions = (
         <Grown band={band}>
@@ -164,11 +202,39 @@ export function App() {
             <button className="btn" disabled={!backup.ready} onClick={() => void give()}>
               {text.failKeep}
             </button>
+            {offered && (
+              <button className="btn alt" onClick={updates.close}>
+                {text.updateLater}
+              </button>
+            )}
           </div>
           {backupLine && <p role="status">{backupLine}</p>}
         </Grown>
       );
-      return { icon: 'warn', hot: true, title: text.failTitle, body: text.failBody, actions };
+      return { icon: 'warn', hot: true, title: text.failTitle, body: offered ? text.failBodyUpdate : text.failBody, actions };
+    }
+    if (shown === 'home' && boat) {
+      const button = (label: string, press: () => void, alt = '') => (
+        <button className={`btn ${alt}`} onClick={press}>
+          {label}
+        </button>
+      );
+      if (update === 'ready') {
+        const actions = (
+          <div className="row">
+            {button(text.updateNow, () => void updates.apply(boat.id, flushed))}
+            {button(text.updateLater, updates.close, 'alt')}
+          </div>
+        );
+        return { icon: 'up', title: text.updateTitle, body: text.updateBody, actions };
+      }
+      if (update === 'other') {
+        const actions = button(text.reopen, () => void flushed().then((ok) => ok && location.reload()));
+        return { icon: 'turn', title: text.otherTitle, body: text.otherBody, actions };
+      }
+      const actions = button(text.ok, updates.close);
+      if (update === 'done') return { icon: 'ok', title: text.doneTitle, body: text.doneBody, actions };
+      if (update === 'failed') return { icon: 'turn', title: text.failedTitle, body: text.failedBody, actions };
     }
     if (gone && shown === 'start') return { icon: 'turn', title: ui.goneTitle, body: ui.goneBody };
     return null;
@@ -193,6 +259,7 @@ export function App() {
           }}
         />
       );
+    if (shown === 'start' && fromIcon()) return <Welcome store={store} onNew={start} onCame={() => void refresh()} />;
     if (shown === 'start' || shown === 'age' || !boat || !band)
       return (
         <Ages

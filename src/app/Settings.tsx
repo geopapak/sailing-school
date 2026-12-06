@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import type { AgeBand } from '../content/types';
-import { MAX_BACKUP_BYTES } from '../progress/fleet';
 import type { LiveStore } from '../progress/store';
-import type { Boat, ImportResult, StoreStatus } from '../progress/types';
+import type { Boat, StoreStatus } from '../progress/types';
 import { Grown, Title } from '../ui/note';
 import { fill, textFor, type Text } from '../ui/text';
-import type { Backup } from './backup';
+import { readBackup, refusedLine, type Backup, type ReadResult } from './backup';
+import { InstallCard } from './InstallCard';
 
 interface Props {
   boat: Boat;
@@ -35,10 +35,8 @@ function savedLine(ui: Text, { savedAt, failing, readOnly }: StoreStatus) {
   return fill(ui.saved, { time });
 }
 
-function restoredLine(ui: Text, result: ImportResult) {
-  if (result.status === 'newer') return ui.restoreNewer;
-  if (result.status === 'too-large') return ui.restoreTooLarge;
-  if (result.status !== 'ok') return ui.restoreNotOurs;
+function restoredLine(ui: Text, result: ReadResult) {
+  if (result.status !== 'ok') return refusedLine(ui, result.status);
   if (result.came === 1 && result.total === 1) return ui.restoredOne;
   const line = fill(ui.restored, { came: result.came, total: result.total });
   return result.came < result.total ? `${line} ${ui.restoredFull}` : line;
@@ -68,14 +66,9 @@ export function Settings({ boat, band, store, status, backup, onMap, onLook, onA
     const file = input.files?.[0];
     if (!file) return;
     say('');
-    try {
-      const result: ImportResult =
-        file.size > MAX_BACKUP_BYTES ? { status: 'too-large' } : await store.importBackup(await file.text());
-      say(restoredLine(ui, result));
-      if (result.status === 'ok') onRestored();
-    } catch {
-      say(ui['export.failed']); // the file could not be read
-    }
+    const result = await readBackup(store, file);
+    say(restoredLine(ui, result));
+    if (result.status === 'ok') onRestored();
     input.value = ''; // the same file can be chosen again
   };
   const cancel = () => {
@@ -160,6 +153,7 @@ export function Settings({ boat, band, store, status, backup, onMap, onLook, onA
             <span key={said.n}>{said.text}</span>
           </p>
         </div>
+        <InstallCard band={band} backup={backup} />
       </div>
     </>
   );
