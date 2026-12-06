@@ -11,6 +11,7 @@ test.each([
   'export const A = () => <p>{`Hello`}</p>;',
   'export const A = () => <img alt="Boat" src="a.png" />;',
   'export const A = () => <button aria-label={"Close"} />;',
+  'export const A = (p: { n: number }) => <img src="a.png" alt={`Boat ${p.n}`} />;',
   'export const a = "Καλημέρα";',
   'export const a = (n: number) => `Έχεις ${n}`;',
   "import { z } from 'zod'; export default z;",
@@ -20,6 +21,7 @@ test.each([
 
 test.each([
   'export const A = (p: { t: string }) => <p className="big" aria-label={p.t}>{p.t}</p>;',
+  'export const A = (p: { t: Record<string, string>; k: string }) => <p aria-label={p.t[`sail.${p.k}`]} />;',
   'export const A = (p: { n: number }) => <p>{p.n} / {"·"}</p>;',
   'export const A = () => <img alt="" src="a.png" />; // σχόλιο',
 ])('accepts %s', async (code) => {

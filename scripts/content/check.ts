@@ -35,6 +35,7 @@ export function checkContent(root: string): Checked {
   };
 
   const expected = new Set([...ISLANDS.map((i) => `concepts/${i}.json`), ...LOCALES.map((l) => `${l}/ui.json`)]);
+  for (const l of LOCALES) for (const b of BANDS) expected.add(`${l}/${b}/ui.json`);
   for (const l of LOCALES) for (const b of BANDS) for (const i of ISLANDS) expected.add(`${packKey(l, b, i)}.json`);
   for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
     if (entry.isDirectory()) continue;
@@ -63,6 +64,12 @@ export function checkContent(root: string): Checked {
   for (const locale of LOCALES) {
     read(`${locale}/ui.json`, uiFile);
     const questionIds = new Set<string>();
+    const bandTexts = BANDS.map((b) => [b, read(`${locale}/${b}/ui.json`, uiFile) ?? {}] as const);
+    for (const key of new Set(bandTexts.flatMap(([, t]) => Object.keys(t))))
+      for (const [b, t] of bandTexts)
+        // The guide character speaks only to kids.
+        if (!Object.hasOwn(t, key) && !(key.startsWith('guide') && b !== 'kids'))
+          problems.push(`${locale}/${b}/ui.json: missing ${key}`);
     for (const band of BANDS) {
       for (const island of ISLANDS) {
         const file = `${packKey(locale, band, island)}.json`;

@@ -126,7 +126,7 @@ test('two tabs that write at the same time lose no skill', async ({ context }) =
 test('a page closed in the middle of writing leaves the last complete record', async ({ context }) => {
   const first = await context.newPage();
   await start(first);
-  await save(first, ['sure']);
+  expect(await save(first, ['sure'])).toBe('saved');
   for (let i = 0; i < 5; i++) {
     const page = await context.newPage();
     await start(page);
@@ -137,7 +137,14 @@ test('a page closed in the middle of writing leaves the last complete record', a
     await page.close();
   }
   await start(first);
-  const boats = await list(first);
+  // The browser may hold the database a little after a page dies. The app tries again, and so do we.
+  let boats: Boat[] = [];
+  await expect
+    .poll(async () => {
+      boats = await list(first);
+      return (await status(first)).failing;
+    }, { timeout: 15_000 })
+    .toBe(false);
   expect(boats).toHaveLength(1);
   expect(boats[0]!.skills).toHaveProperty('sure');
   expect((await status(first)).rescued).toBe(false);
