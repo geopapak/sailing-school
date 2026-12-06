@@ -12,7 +12,7 @@
 | Τεχνολογία | React + TypeScript + Vite PWA, στατική σε CDN (ADR 0001) |
 | Server / AI / λογαριασμοί | Κανένα στην πρώτη έκδοση· προαιρετικός λογαριασμός μετά (ADR 0003) |
 | Repo | Τοπικό git (`main` + branch ανά δουλειά)· GitHub δεν υπάρχει ακόμη |
-| Live / staging | Δεν υπάρχουν ακόμη |
+| Live / staging | Live: όχι ακόμη. Staging: `docs/product/STAGING.md` (deploy μόνο ο ιδιοκτήτης) |
 | Κατάσταση | Βάση εφαρμογής (S-006) σε υλοποίηση· έλεγχοι με `npm run qa` |
 
 ## Σταθερές αρχές
