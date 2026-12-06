@@ -2,23 +2,38 @@ import { useState } from 'react';
 import { BANDS, type AgeBand } from '../content/types';
 import { BOAT_NAMES, MAX_BOATS, SAIL_COLORS, type Boat, type BoatName, type SailColor } from '../progress/types';
 import { Boat as BoatArt, Buoy, islandArt, Round, type IslandArt } from '../ui/art';
-import { bandText, ui } from '../ui/text';
+import { Title } from '../ui/note';
+import { fill, guide, textFor, ui } from '../ui/text';
 
 const AGE_HEADING: Record<AgeBand, number> = { kids: 60, teens: 90, adults: 130 };
 
-export function Ages({ onPick }: { onPick: (band: AgeBand) => void }) {
+interface AgesProps {
+  /** Changing the age of a boat: the one it has, and the way back. */
+  now?: AgeBand | undefined;
+  onBack?: (() => void) | undefined;
+  onPick: (band: AgeBand) => void;
+}
+export function Ages({ now, onBack, onPick }: AgesProps) {
   return (
     <>
-      <h1 tabIndex={-1}>{ui.ageTitle}</h1>
+      {onBack && (
+        <div className="row">
+          <button className="btn alt" onClick={onBack}>
+            {ui.back}
+          </button>
+        </div>
+      )}
+      <Title>{ui.ageTitle}</Title>
       <p>{ui.ageWhy}</p>
       <div className="ages" data-sail="white">
         {BANDS.map((band) => (
-          <button key={band} className="age" onClick={() => onPick(band)}>
+          <button key={band} className="age" aria-current={band === now || undefined} onClick={() => onPick(band)}>
             <Round>
               <BoatArt heading={AGE_HEADING[band]} boom={36} />
             </Round>
             <span>
               <strong>{ui[`age.${band}`]}</strong> {ui[`ageHint.${band}`]}
+              {band === now && <span className="now">{ui.now}</span>}
             </span>
           </button>
         ))}
@@ -39,7 +54,7 @@ export function Reading({ onPick }: { onPick: (brief: boolean) => void }) {
   );
   return (
     <>
-      <h1 tabIndex={-1}>{ui.readTitle}</h1>
+      <Title>{ui.readTitle}</Title>
       <div className="isles">
         {choice(true, ui.readBrief, ui.readBriefHint)}
         {choice(false, ui.readFull, ui.readFullHint)}
@@ -54,7 +69,7 @@ export function Dock({ boat, band, onDone }: { boat: Boat; band: AgeBand; onDone
   const [busy, setBusy] = useState(false);
   return (
     <>
-      <h1 tabIndex={-1}>{bandText[band].boatTitle}</h1>
+      <Title>{textFor(band).boatTitle}</Title>
       <div className="two" data-sail={sail}>
         <svg className="sea" viewBox="0 0 320 180" role="img" aria-label={ui.boat}>
           <g transform="translate(150 80)">
@@ -108,10 +123,16 @@ export function Dock({ boat, band, onDone }: { boat: Boat; band: AgeBand; onDone
   );
 }
 
+/** Two boats may share a name, so the sail is part of it. */
+function lookOf({ band, sail: color }: Boat) {
+  const sail = ui[`sail.${color}`].toLocaleLowerCase('el');
+  return band ? fill(ui.boatLook, { age: ui[`age.${band}`], sail }) : fill(ui.sailOnly, { sail });
+}
+
 export function Boats({ boats, onPick, onNew }: { boats: Boat[]; onPick: (boat: Boat) => void; onNew: () => void }) {
   return (
     <>
-      <h1 tabIndex={-1}>{ui.boatsTitle}</h1>
+      <Title>{ui.boatsTitle}</Title>
       <div className="isles">
         {boats.map((boat) => (
           <button key={boat.id} className="isle open" data-sail={boat.sail} onClick={() => onPick(boat)}>
@@ -119,7 +140,7 @@ export function Boats({ boats, onPick, onNew }: { boats: Boat[]; onPick: (boat: 
               <BoatArt heading={60} boom={25} />
             </Round>
             <span>
-              <strong>{ui[`name.${boat.name}`]}</strong> {boat.band && <span className="soft">{ui[`age.${boat.band}`]}</span>}
+              <strong>{ui[`name.${boat.name}`]}</strong> <span className="soft">{lookOf(boat)}</span>
             </span>
           </button>
         ))}
@@ -146,11 +167,11 @@ export function Home({ boat, band, onSettings }: { boat: Boat; band: AgeBand; on
           {ui.settings}
         </button>
       </div>
-      <h1 tabIndex={-1}>{bandText[band].home}</h1>
+      <Title>{textFor(band).home}</Title>
       {band === 'kids' && (
         <div className="guide">
           <Buoy face />
-          <p>{boat.prefs.brief ? bandText.kids.guideBrief : bandText.kids.guide}</p>
+          <p>{boat.prefs.brief ? guide.brief : guide.full}</p>
         </div>
       )}
       <div className="isles" data-sail={boat.sail}>

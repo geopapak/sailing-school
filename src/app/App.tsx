@@ -3,37 +3,68 @@ import type { AgeBand } from '../content/types';
 import { edit, newBoat } from '../progress/boat';
 import { createStore } from '../progress/store';
 import type { Boat } from '../progress/types';
-import { ui } from '../ui/text';
+import { Grown, Note, NoteSlot, type NoteData } from '../ui/note';
+import { textFor, ui } from '../ui/text';
+import { useBackup } from './backup';
+import { begin, current, moveTo, type Screen } from './nav';
 import { Ages, Boats, Dock, Home, Reading } from './screens';
 import { Settings } from './Settings';
+import { useTapGuard } from './taps';
 
 const store = createStore();
 const RETRY = 5000;
-type Screen = 'start' | 'age' | 'reading' | 'dock' | 'home' | 'settings';
+
+/** A device that fails for a moment must not look like lost progress: one more try before the screens. */
+async function firstList() {
+  const start = performance.now();
+  const boats = await store.list();
+  if (boats.length > 0 || !store.status().failing || performance.now() - start > 1000) return boats;
+  await new Promise((done) => setTimeout(done, 1000));
+  return store.list();
+}
+
+const change = (boat: Boat, to: Parameters<typeof edit>[1]) => edit(boat, to, Date.now());
+/** `crypto.randomUUID` is missing without HTTPS, e.g. when trying the app from a phone at home. */
+const newId = () =>
+  typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0'))
+        .join('')
+        .replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12})$/, '$1-$2-4$3-8$4-$5');
 
 export function App() {
   const status = useSyncExternalStore(store.subscribe, store.status);
   const [boats, setBoats] = useState<Boat[] | null>(null); // null: still reading the device
   const [boat, setBoat] = useState<Boat | null>(null); // the one being played or made
   const [screen, setScreen] = useState<Screen>('start');
+  const [gone, setGone] = useState(false); // the boat was deleted in another tab
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
+  const leaving = useRef(false);
+  const [backupLine, setBackupLine] = useState('');
 
   const refresh = () => store.list().then(setBoats);
-  // The Back button of the phone moves between screens instead of leaving the app.
   const go = (next: Screen) => {
-    history.pushState({ screen: next }, '');
-    setScreen(next);
+    setGone(false);
+    if (moveTo(next)) setScreen(next);
   };
   useEffect(() => {
-    history.replaceState({ screen: 'start' }, '');
-    const back = (e: PopStateEvent) => {
-      setScreen((e.state as { screen?: Screen } | null)?.screen ?? 'start');
+    begin();
+    const back = () => {
+      setScreen(current());
+      if (leaving.current) setBoat(null);
+      leaving.current = false;
       void store.list().then(setBoats);
     };
     addEventListener('popstate', back);
-    void store.list().then(setBoats);
-    return () => removeEventListener('popstate', back);
+    void firstList().then(setBoats);
+    // Another tab may have changed them meanwhile.
+    const seen = () => document.visibilityState === 'visible' && void store.list().then(setBoats);
+    document.addEventListener('visibilitychange', seen);
+    return () => {
+      removeEventListener('popstate', back);
+      document.removeEventListener('visibilitychange', seen);
+    };
   }, []);
 
   // Keeps trying while the device does not store: boats may appear, and waiting changes get saved.
@@ -45,10 +76,13 @@ export function App() {
   }, [failing]);
 
   const known = boats?.some((b) => b.id === boat?.id) ?? false;
+  const unsaved = failing && known;
   const band: AgeBand | '' = boat?.band ?? '';
   const needsBand = screen === 'reading' || screen === 'dock' || screen === 'home' || screen === 'settings';
   const shown: Screen = needsBand && !band ? 'start' : screen;
   const look = needsBand ? band : '';
+  const backup = useBackup(store, boats, unsaved || shown === 'settings');
+  const onClickCapture = useTapGuard(shown);
 
   useLayoutEffect(() => {
     if (look) document.documentElement.dataset.band = look;
@@ -64,27 +98,34 @@ export function App() {
     scrollTo(0, 0);
   }, [shown, loading]);
 
+  /** Back to the list, over the same history entry: Back must not walk through the old boat. */
+  const leave = () => {
+    if (moveTo('start')) {
+      setBoat(null);
+      setScreen('start');
+    } else leaving.current = true;
+  };
   /** Shows the change at once. False: the boat could not be kept, and the list is on screen. */
   const keep = async (next: Boat) => {
     setBoat(next);
     const result = await store.save(next);
     await refresh();
     if (result === 'full' || result === 'removed') {
-      setBoat(null);
-      go('start');
+      leave();
+      setGone(result === 'removed');
       return false;
     }
     return true;
   };
   const pickBand = (next: AgeBand) => {
-    const changed = edit(boat ?? newBoat(crypto.randomUUID(), Date.now()), { band: next }, Date.now());
+    const changed = change(boat ?? newBoat(newId(), 0), { band: next });
     if (known) void keep(changed);
     else setBoat(changed);
     go(next === 'kids' ? 'reading' : known ? 'home' : 'dock');
   };
   const pickReading = (brief: boolean) => {
     if (!boat) return;
-    const changed = edit(boat, { prefs: { ...boat.prefs, brief } }, Date.now());
+    const changed = change(boat, { prefs: { ...boat.prefs, brief } });
     if (known) void keep(changed);
     else setBoat(changed);
     go(known ? 'home' : 'dock');
@@ -92,11 +133,6 @@ export function App() {
   const start = () => {
     setBoat(null);
     go('age');
-  };
-
-  const leave = () => {
-    setBoat(null);
-    go('start');
   };
   const deleted = async () => {
     await refresh();
@@ -107,8 +143,45 @@ export function App() {
     await refresh();
   };
 
+  const note = ((): NoteData | null => {
+    const text = textFor(band);
+    if (status.readOnly) {
+      const actions = (
+        <button className="btn" onClick={() => location.reload()}>
+          {text.reopen}
+        </button>
+      );
+      return { icon: 'warn', hot: true, title: text.newerTitle, body: text.newerBody, actions };
+    }
+    if (unsaved) {
+      const give = async () => {
+        const result = await backup.give();
+        if (result) setBackupLine(text[`export.${result}`]);
+      };
+      const actions = (
+        <Grown band={band}>
+          <div className="row">
+            <button className="btn" disabled={!backup.ready} onClick={() => void give()}>
+              {text.failKeep}
+            </button>
+          </div>
+          {backupLine && <p role="status">{backupLine}</p>}
+        </Grown>
+      );
+      return { icon: 'warn', hot: true, title: text.failTitle, body: text.failBody, actions };
+    }
+    if (gone && shown === 'start') return { icon: 'turn', title: ui.goneTitle, body: ui.goneBody };
+    return null;
+  })();
+
   const view = () => {
-    if (boats === null) return <h1>{ui.appName}</h1>;
+    if (boats === null)
+      return (
+        <>
+          <h1>{ui.appName}</h1>
+          <p>{ui.loading}</p>
+        </>
+      );
     if (shown === 'start' && boats.length > 0)
       return (
         <Boats
@@ -120,7 +193,14 @@ export function App() {
           }}
         />
       );
-    if (shown === 'start' || shown === 'age' || !boat || !band) return <Ages onPick={pickBand} />;
+    if (shown === 'start' || shown === 'age' || !boat || !band)
+      return (
+        <Ages
+          now={known && shown === 'age' ? band || undefined : undefined}
+          onBack={shown === 'age' ? () => history.back() : undefined}
+          onPick={pickBand}
+        />
+      );
     if (shown === 'reading') return <Reading onPick={pickReading} />;
     if (shown === 'home') return <Home boat={boat} band={band} onSettings={() => go('settings')} />;
     if (shown === 'settings')
@@ -130,6 +210,7 @@ export function App() {
           band={band}
           store={store}
           status={status}
+          backup={backup}
           onMap={() => go('home')}
           onLook={() => go('dock')}
           onAge={() => go('age')}
@@ -145,27 +226,18 @@ export function App() {
         onDone={(name, sail) => {
           // The map means "saved", but storage that hangs must not stop the player.
           const patience = new Promise<true>((done) => setTimeout(() => done(true), 500));
-          void Promise.race([keep(edit(boat, { name, sail }, Date.now())), patience]).then((ok) => ok && go('home'));
+          void Promise.race([keep(change(boat, { name, sail })), patience]).then((ok) => ok && go('home'));
         }}
       />
     );
   };
   return (
-    <main ref={main}>
-      {view()}
+    <main ref={main} onClickCapture={onClickCapture}>
+      <p className="sr" role="status">
+        {note?.title}
+      </p>
+      <NoteSlot value={note && <Note note={note} band={band} />}>{view()}</NoteSlot>
       {status.rescued && shown === 'start' && <p className="warn">{ui.warnRescued}</p>}
-      {status.readOnly ? (
-        <p className="warn" role="alert">
-          {ui.warnNewer}
-        </p>
-      ) : (
-        status.failing &&
-        known && (
-          <p className="warn" role="alert">
-            {ui.warnFailing}
-          </p>
-        )
-      )}
     </main>
   );
 }

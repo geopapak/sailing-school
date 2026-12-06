@@ -62,13 +62,13 @@ export function checkContent(root: string): Checked {
   }
 
   for (const locale of LOCALES) {
-    read(`${locale}/ui.json`, uiFile);
+    const common = read(`${locale}/ui.json`, uiFile) ?? {};
     const questionIds = new Set<string>();
     const bandTexts = BANDS.map((b) => [b, read(`${locale}/${b}/ui.json`, uiFile) ?? {}] as const);
     for (const key of new Set(bandTexts.flatMap(([, t]) => Object.keys(t))))
       for (const [b, t] of bandTexts)
-        // The guide character speaks only to kids.
-        if (!Object.hasOwn(t, key) && !(key.startsWith('guide') && b !== 'kids'))
+        // A band may replace a common text. The guide character speaks only to kids.
+        if (!Object.hasOwn(t, key) && !Object.hasOwn(common, key) && !(key.startsWith('guide') && b !== 'kids'))
           problems.push(`${locale}/${b}/ui.json: missing ${key}`);
     for (const band of BANDS) {
       for (const island of ISLANDS) {

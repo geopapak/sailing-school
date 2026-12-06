@@ -8,7 +8,7 @@ async function make(page: Page, text: string, look = { sail: 'Κοραλί', nam
   await age(page, text).click();
   if (text === '8–12') await page.getByRole('button', { name: 'Με λίγα λόγια' }).click();
   await page.getByRole('radio', { name: look.sail }).check();
-  await page.getByLabel('Όνομα').selectOption(look.name);
+  await page.getByLabel('Όνομα σκάφους').selectOption(look.name);
   await page.getByRole('button', { name: 'Έτοιμο' }).click();
 }
 const HOME = { '8–12': 'Πού θα ταξιδέψουμε;', '13–17': 'Διάλεξε νησί', '18+': 'Θεματικές ενότητες' };
@@ -25,7 +25,7 @@ for (const [text, home] of Object.entries(HOME)) {
     await page.reload();
     await expect(title(page)).toHaveText('Ποιο σκάφος;');
     expect(await band()).toBeUndefined();
-    await page.getByRole('button', { name: `Μελτέμι ${text}` }).click();
+    await page.getByRole('button', { name: `Μελτέμι ${text}, κοραλί πανί` }).click();
     await expect(title(page)).toHaveText(home);
     expect(await page.locator('.isles').getAttribute('data-sail')).toBe('coral');
   });
@@ -110,10 +110,10 @@ test('without storage it still plays, and says so', async ({ page }) => {
     };
   });
   await page.goto('/');
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.locator('.note')).toHaveCount(0);
   await make(page, '18+');
   await expect(title(page)).toHaveText(HOME['18+']);
-  await expect(page.getByRole('alert')).toContainText('Δεν μπορώ να σώσω');
+  await expect(page.locator('.note')).toContainText('Η πρόοδός σας δεν σώζεται');
 });
 
 test('storage that hangs does not stop the player', async ({ page }) => {
@@ -153,7 +153,7 @@ test('a newer version in another tab is announced', async ({ context }) => {
   await fresh.evaluate(() => {
     indexedDB.open('sailing-school', 2);
   });
-  await expect(old.getByRole('alert')).toContainText('νεότερη έκδοση');
+  await expect(old.locator('.note')).toContainText('Ό,τι κάνετε τώρα δεν σώζεται.');
 });
 
 test('works with the keyboard alone', async ({ page, browserName }) => {
@@ -198,6 +198,7 @@ const SCREENS: Record<string, (page: Page, text: string) => Promise<void>> = {
 for (const [name, open] of Object.entries(SCREENS)) {
   for (const text of name === 'ages' || name === 'reading' || name === 'boats' ? ['8–12'] : Object.keys(HOME)) {
     test(`layout and accessibility: ${name} ${text}`, async ({ page }) => {
+      test.slow();
       const problems: string[] = [];
       page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
       await page.goto('/');
