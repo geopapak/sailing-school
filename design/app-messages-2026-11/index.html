@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Πρωτότυπο: μηνύματα εφαρμογής</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+
+/* One system, a token set per age band (ADR 0002). Values come from the approved prototypes. */
+:root {
+  --u: 1rem;
+  --bg: #e9f5f4; --sea: #bfe3e6; --deep: #0e5a6b; --card: #fff; --ink: #12313a; --soft: #3f5f68; --line: #9cc4c9;
+  --act: #0e5a6b; --on: #fff; --hot: #c43d16; --hull: #e0552b;
+  --rad: 22px; --bw: 3px; --tap: 56px; --head: 800;
+  --font: ui-rounded, "Segoe UI", system-ui, sans-serif;
+  --title: var(--font);
+}
+:root[data-band="kids"] { --bg: #fff4d6; --sea: #9fdcec; --deep: #0b5f80; --line: #e3c67c; --act: #0b5f80; }
+:root[data-band="teens"] {
+  --bg: #101b2d; --sea: #1b3350; --deep: #8fd8ff; --card: #182840; --ink: #f1f6fb; --soft: #b9c8da; --line: #3d567a;
+  --act: #c8f04a; --on: #101b2d; --hot: #ff9a73; --hull: #ff8a5c;
+  --rad: 8px; --bw: 2px; --tap: 48px; --head: 700;
+  --font: "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+:root[data-band="adults"] {
+  --bg: #f6f4ee; --sea: #dce8ec; --deep: #1d3f5a; --card: #fffefb; --ink: #1a2730; --soft: #4c5b64; --line: #b7bfc2;
+  --act: #1d3f5a; --hot: #a2341a; --hull: #8f4a2c;
+  --rad: 3px; --bw: 1px; --tap: 48px; --head: 600;
+  --font: "Segoe UI", system-ui, sans-serif;
+  --title: Georgia, "Times New Roman", serif;
+}
+[data-sail="white"] { --sail: #fff; }
+[data-sail="yellow"] { --sail: #ffd23f; }
+[data-sail="coral"] { --sail: #ff8a70; }
+[data-sail="green"] { --sail: #8fd694; }
+[data-sail="sky"] { --sail: #7cc6fe; }
+[data-sail="lilac"] { --sail: #c9a7eb; }
+
+body { margin: 0; min-height: 100dvh; background: var(--bg); color: var(--ink); font: calc(var(--u) * 1.05) / 1.45 var(--font); }
+main {
+  container-type: inline-size; max-width: 1080px; margin: 0 auto; overflow-wrap: anywhere;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+h1 { margin: 8px 0 10px; font: var(--head) calc(var(--u) * 1.7) / 1.15 var(--title); text-wrap: balance; }
+h1:focus { outline: none; }
+h2 { margin: 0 0 6px; font: var(--head) calc(var(--u) * 1.2) / 1.2 var(--font); }
+p { margin: 0 0 12px; max-width: 62ch; }
+button, select { font: inherit; color: inherit; touch-action: manipulation; }
+button { cursor: pointer; }
+:is(button, input, select, summary):focus-visible, label.file:has(:focus-visible) { outline: 3px solid var(--hot); outline-offset: 3px; }
+.soft { color: var(--soft); font-size: calc(var(--u) * 0.92); }
+.btn {
+  min-height: var(--tap); max-width: 100%; padding: 8px 20px; font-weight: 700;
+  border: var(--bw) solid var(--act); border-radius: var(--rad); background: var(--act); color: var(--on);
+}
+.btn:disabled { opacity: 0.55; cursor: default; }
+.btn.alt { background: transparent; color: var(--act); }
+.warn { border: 3px solid var(--hot); border-radius: var(--rad); padding: 10px 14px; margin-top: 16px; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.row.end { justify-content: flex-end; }
+.say { min-height: calc(var(--u) * 3); margin-top: 12px; font-weight: 600; }
+summary { display: flex; align-items: center; min-height: var(--tap); font-weight: 700; cursor: pointer; }
+label.file { position: relative; display: inline-flex; align-items: center; cursor: pointer; }
+label.file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.ages, .isles, .two { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); margin: 16px 0; }
+.age, .isle {
+  display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; align-items: center; width: 100%; min-height: 88px;
+  padding: 12px; text-align: left; background: var(--card); border: var(--bw) solid var(--line); border-radius: var(--rad);
+}
+.isle.open { border: 3px solid var(--act); }
+.isle.later { border-style: dashed; background: transparent; }
+.isle svg { width: 64px; height: 64px; }
+.isle .soft, .isle strong, .age strong { display: block; }
+.age { grid-template-columns: 72px minmax(0, 1fr); padding: 16px; border: 3px solid var(--line); border-radius: 18px; }
+.age svg { width: 72px; height: 72px; }
+.age strong { font-size: calc(var(--u) * 1.35); }
+.sea { display: block; width: 100%; height: auto; background: var(--sea); border: var(--bw) solid var(--line); border-radius: var(--rad); }
+.sea text { font: 700 15px "Segoe UI", system-ui, sans-serif; fill: var(--ink); text-anchor: middle; }
+.card { min-width: 0; padding: 16px; background: var(--card); border: var(--bw) solid var(--line); border-radius: var(--rad); }
+.guide { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: center; }
+.guide svg { width: 64px; height: 72px; }
+.guide p { margin: 0; }
+fieldset { min-width: 0; margin: 0 0 14px; padding: 0; border: 0; }
+legend, .label { display: block; padding: 0; margin-bottom: 8px; font-weight: 700; }
+.sw { appearance: none; width: 56px; height: 56px; margin: 0; border: 2px solid var(--ink); border-radius: 50%; background: var(--sail); cursor: pointer; }
+.sw:checked { box-shadow: 0 0 0 4px var(--card), 0 0 0 8px var(--act); }
+.pick { width: 100%; min-height: var(--tap); margin-bottom: 16px; padding: 6px 10px; border: 2px solid var(--line); border-radius: var(--rad); background: var(--card); }
+.ink { stroke: var(--ink); }
+.ink .plain { stroke: revert-layer; }
+.deep { stroke: var(--deep); }
+.hull { fill: var(--hull); }
+.sail { fill: var(--sail); }
+.water { fill: var(--sea); }
+.buoy-ring { stroke: var(--hull); }
+@container (min-width: 608px) {
+  .ages { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .age { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .isles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 688px) {
+  .two { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; gap: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* prototype only */
+#bar { background: #17262f; color: #fff; padding: 8px 16px; font: 14px/1.4 system-ui, sans-serif; }
+#bar .row { gap: 8px 14px; } #bar label { display: flex; gap: 6px; align-items: center; min-height: 44px; }
+#bar select { font: inherit; color: #17262f; background: #fff; min-height: 44px; max-width: 62vw; } #bar p { margin: 4px 0; }
+#frame { margin: 0 auto; width: 100%; max-width: 100%; }
+/* new in this prototype */
+main { overflow-wrap: break-word; hyphens: auto; }
+.note { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 4px 14px; align-items: start; padding: 14px 16px; margin: 12px 0 16px; background: var(--sea); border: 3px solid transparent; border-radius: var(--rad); }
+.note.hot { background: var(--card); border-color: var(--hot); }
+.note > svg { width: 56px; height: 63px; }
+.note p { margin: 0 0 10px; } .note .row { gap: 10px 12px; }
+.note .btn.alt { color: var(--ink); border-color: var(--ink); }
+.line { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.hot .line { stroke: var(--hot); }
+.steps { margin: 0 0 12px; padding-left: 1.4em; display: grid; gap: 10px; } .steps .row { margin-top: 8px; } .steps li::marker { font-weight: 700; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; flex: none; width: 10px; height: 10px; margin: 0 6px 0 12px; border: solid var(--act); border-width: 0 3px 3px 0; transform: translateY(-3px) rotate(45deg); }
+details[open] > summary::after { transform: translateY(3px) rotate(225deg); }
+.age[aria-current] { border-color: var(--act); } .now { display: block; font-weight: 700; color: var(--act); }
+.tag { display: flex; gap: 8px; align-items: center; color: var(--soft); font-size: calc(var(--u) * .92); } .tag svg { width: 20px; height: 20px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@container (max-width: 300px) { .note { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<details id="bar" open>
+<summary>Πρωτότυπο μηνυμάτων, 2η έκδοση (S-006, εργασία 7)</summary>
+<div class="row">
+<label>Οθόνη <select id="m"></select></label>
+<label>Ηλικία <select id="b"><option value="kids">8–12</option><option value="teens">13–17</option><option value="adults">18+</option></select></label>
+<label>Κείμενο <select id="s"><option value="100%">κανονικό</option><option value="200%">πολύ μεγάλο</option></select></label>
+<label>Πλάτος <select id="w"><option value="100%">οθόνης</option><option value="320px">320</option><option value="390px">390</option><option value="768px">768</option></select></label>
+</div>
+<p>Δοκιμαστικό. Τα κουμπιά πάνε στην επόμενη οθόνη, δεν αλλάζουν κάτι στη συσκευή.</p>
+</details>
+<p class="sr" role="status" id="live"></p>
+<div id="frame"><main></main></div>
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const band = () => $('#b').value;
+const t = (k, te, a) => ({ kids: k, teens: te, adults: a })[band()];
+const buoy = (flag) => `<svg viewBox="0 0 64 72" aria-hidden="true" class="ink" fill="none"><path d="M32 4V14" stroke-width="3"/><path d="${flag}" fill="#f2b705" stroke-width="2"/><path d="M32 14C50 18 54 40 52 54H12C10 40 14 18 32 14Z" fill="#e0552b" stroke-width="3"/><path d="M12 44H52" stroke="#fff" stroke-width="8"/><g><circle cx="25" cy="31" r="3.5" fill="#000" stroke="none"/><circle cx="39" cy="31" r="3.5" fill="#000" stroke="none"/><path d="M25 37Q32 42 39 37" stroke="#000" stroke-width="2.5" stroke-linecap="round"/></g><path class="deep" d="M4 58Q14 52 24 58T44 58T62 58" stroke-width="4" stroke-linecap="round"/></svg>`;
+const L = {
+  up: 'M28 54V16M12 30L28 14L44 30', warn: 'M28 12L50 52H6ZM28 28V38M28 45V46', net: 'M8 26Q28 8 48 26M16 36Q28 25 40 36M28 46V47M8 10L48 52',
+  turn: 'M46 24A20 20 0 1 0 48 40M46 10V24H32', ok: 'M10 34L23 47L46 18', home: 'M8 30L28 12L48 30M14 26V50H42V26', dev: 'M18 8H38Q40 8 40 10V50Q40 52 38 52H18Q16 52 16 50V10Q16 8 18 8ZM26 45H30',
+};
+const svg = (n) => `<svg viewBox="0 0 56 63" aria-hidden="true"><path class="line" d="${L[n]}"/></svg>`;
+const icon = (n) => (band() === 'kids' && n !== 'warn' ? buoy(n === 'net' ? 'M32 4L20 12 32 14Z' : 'M32 4L46 9 32 14Z') : svg(n));
+const btn = (text, go, alt, mark) => `<button class="btn${alt ? ' alt' : ''}" data-go="${go}">${band() === 'kids' && mark ? mark + ' ' : ''}${text}</button>`;
+const note = (i, title, body, buttons = '', hot = '') => `<section class="note ${hot}" aria-labelledby="nt">${icon(i)}<div><h2 id="nt">${title}</h2><p>${body}</p>${buttons ? `<div class="row">${buttons}</div>` : ''}</div></section>`;
+const grown = (html, open) => (band() === 'kids' ? `<details${open ? ' open' : ''}><summary>Μαζί με έναν μεγάλο</summary>${html}</details>` : html);
+const keep = () => t('Κράτα αντίγραφο', 'Κράτα αντίγραφο', 'Κρατήστε αντίγραφο');
+const bring = () => t('Φέρε αντίγραφο', 'Φέρε αντίγραφο', 'Φέρτε αντίγραφο');
+const toMap = () => btn(t('← Χάρτης', '← Χάρτης', '← Ενότητες'), 'map', 1);
+const round = (d) => `<svg viewBox="-36 -36 72 72" aria-hidden="true"><circle class="water" r="34"/>${d}</svg>`;
+const boatArt = (h, b) => `<g transform="rotate(${h})" stroke-width="2" class="ink"><path class="hull" d="M0-22C9-12 10 4 7 18H-7C-10 4-9-12 0-22Z"/><g transform="translate(0 -7) rotate(${-b})"><path class="sail" d="M0 0Q8 12 0 27Z"/><path d="M0 0V27" stroke-width="2.5"/></g></g>`;
+const knot = '<path class="ink" fill="none" stroke-width="4" stroke-linecap="round" d="M-22 10C-22-18 8-18 8 2S-14 20-8 2 24-14 22 12"/>';
+const ring = '<circle class="buoy-ring" r="17" fill="none" stroke-width="10"/>';
+const isle = (n, art, under, open) => `<${open ? 'button' : 'div'} class="isle ${open ? 'open' : 'later'}"${open ? ` data-go="${open}"` : ''}>${round(art)}<span><strong>${n}</strong>${under}</span></${open ? 'button' : 'div'}>`;
+const isles = () => `<div class="isles" data-sail="yellow">${isle('Ο άνεμος και τα πανιά', boatArt(60, 25), '<span class="soft">Έρχεται</span>')}${isle('Κόμποι', knot, '<span class="soft">Έρχεται</span>')}${isle('Ασφάλεια', ring, '<span class="soft">Έρχεται</span>')}</div>`;
+const small = (d) => `<svg viewBox="0 0 56 63" aria-hidden="true"><path class="line" style="stroke:currentColor;stroke-width:6" d="${d}"/></svg>`;
+const tag = (n, w) => `<span class="tag">${small(L[n])}${w}</span>`;
+const map = (n = '') => `<div class="row end">${btn('Ρυθμίσεις', 'settings', 1)}</div><h1 tabindex="-1">${t('Πού θα ταξιδέψουμε;', 'Διάλεξε νησί', 'Θεματικές ενότητες')}</h1>${n}${isles()}`;
+const island = (n) => `<div class="row">${toMap()}</div><h1 tabindex="-1">Ο άνεμος και τα πανιά</h1>${n}`;
+const other = () => btn(t('Άλλο νησί', 'Άλλο νησί', 'Άλλη ενότητα'), 'map', 1);
+const settings = (card, say = '') => `<div class="row">${toMap()}</div><h1 tabindex="-1">Ρυθμίσεις</h1><div class="two"><div class="card"><h2>Η πρόοδος</h2><p class="soft">Σώθηκε σε αυτή τη συσκευή, 21:30.</p>${grown(`<div class="row">${btn(keep(), 'settings', 1)}${btn(bring(), 'settings', 1)}</div>`)}</div><div class="card">${card}<p class="say" aria-live="polite">${say}</p></div></div>`;
+const iosSteps = () => `<p>${'Από το εικονίδιο, το Safari δεν σβήνει την πρόοδο μετά από 7 ημέρες. Η εφαρμογή εκεί ξεκινά άδεια. Το αντίγραφο φέρνει πίσω την πρόοδο.'}</p><ol class="steps"><li>Πατήστε «Κρατήστε αντίγραφο» και αποθηκεύστε το στα Αρχεία.<div class="row">${btn('Κρατήστε αντίγραφο', 'ios')}</div></li><li>Στο Safari πατήστε «Κοινή χρήση». Αν δεν φαίνεται, είναι μέσα στο μενού του Safari.</li><li>Πατήστε «Προσθήκη στην οθόνη Αφετηρίας». Αν λείπει, δείτε στο «Προβολή περισσότερων» ή στο «Επεξεργασία ενεργειών».</li><li>Αν δείτε «Άνοιγμα ως εφαρμογής Ιστού», αφήστε το ενεργό. Πατήστε «Προσθήκη».</li><li>Ανοίξτε την από το εικονίδιο, με ίντερνετ, και πατήστε «Έχω αντίγραφο».</li></ol><p class="soft">Δεν βρίσκετε την επιλογή; Κρατήστε το αντίγραφο και ανοίξτε τη σελίδα στο Safari.</p>`;
+const one = [['Αν δείτε', 'Αν δεις'], ['δείτε', 'δες'], ['Κρατήστε', 'Κράτα'], ['Πατήστε', 'Πάτα'], ['πατήστε', 'πάτα'], ['αποθηκεύστε', 'αποθήκευσε'], ['αφήστε', 'άφησε'], ['Ανοίξτε', 'Άνοιξε'], ['ανοίξτε', 'άνοιξε'], ['βρίσκετε', 'βρίσκεις']];
+const ios = () => (band() === 'teens' ? one.reduce((x, [a, b]) => x.replaceAll(a, b), iosSteps()) : iosSteps()); // kids: an adult reads
+const age = (n, hint, now) => `<button class="age" data-go="settings"${now ? ' aria-current="true"' : ''}>${round(boatArt(n === '8–12' ? 60 : n === '18+' ? 130 : 90, 36))}<span><strong>${n}</strong> ${hint}${now ? '<span class="now">Τώρα</span>' : ''}</span></button>`;
+const V = {
+  '1. Ενημέρωση': {
+    update: ['Υπάρχει νέα έκδοση', () => map(note('up', t('Ήρθε η καινούρια εφαρμογή!', 'Υπάρχει νέα έκδοση', 'Υπάρχει νέα έκδοση'), t('Ό,τι έμαθες μένει. Θα γίνει και μόνη της, όταν κλείσεις την εφαρμογή.', 'Η πρόοδός σου μένει. Αλλιώς θα γίνει μόνη της, όταν κλείσεις την εφαρμογή.', 'Η πρόοδός σας μένει. Αλλιώς θα γίνει μόνη της, όταν κλείσετε την εφαρμογή.'), btn(t('Πάμε!', 'Ενημέρωση', 'Ενημέρωση'), 'updating') + btn(t('Όχι τώρα', 'Αργότερα', 'Αργότερα'), 'map', 1)))],
+    updating: ['Ενημερώνεται', () => map(note('turn', 'Ενημερώνεται…', 'Σώζω πρώτα την πρόοδο.'))],
+    done: ['Έγινε', () => map(note('ok', t('Έτοιμο!', 'Έτοιμο', 'Έτοιμο'), t('Έχεις την καινούρια εφαρμογή.', 'Έχεις τη νέα έκδοση.', 'Έχετε τη νέα έκδοση.'), btn('Εντάξει', 'map')))],
+    failed: ['Δεν έγινε', () => map(note('turn', 'Δεν έγινε', t('Δεν πειράζει. Συνέχισε έτσι.', 'Συνέχισε με αυτή την έκδοση. Η πρόοδός σου μένει.', 'Συνεχίστε με αυτή την έκδοση. Η πρόοδός σας μένει.'), btn('Εντάξει', 'map')))],
+    otherwin: ['1γ. Άλλαξε σε άλλο παράθυρο', () => map(note('turn', t('Η εφαρμογή άλλαξε', 'Ενημερώθηκε σε άλλο παράθυρο', 'Ενημερώθηκε σε άλλο παράθυρο'), t('Τελείωσε ό,τι κάνεις. Μετά πάτα το κουμπί.', 'Τελείωσε ό,τι κάνεις και πάτα «Άνοιγμα ξανά».', 'Τελειώστε ό,τι κάνετε και πατήστε «Άνοιγμα ξανά».'), btn('Άνοιγμα ξανά', 'done')))],
+    map: ['Χάρτης χωρίς μήνυμα', () => map()],
+  },
+  '1β. Η συσκευή δεν σώζει': {
+    failing: ['Χωρίς νέα έκδοση', () => map(unsaved(false))],
+    unsaved: ['Με νέα έκδοση', () => map(unsaved(true))],
+    cancelled: ['Το αντίγραφο ακυρώθηκε', () => map(unsaved(true, t('Δεν κρατήθηκε αντίγραφο. Τίποτα δεν άλλαξε.', 'Δεν κρατήθηκε αντίγραφο. Τίποτα δεν άλλαξε.', 'Δεν κρατήθηκε αντίγραφο. Τίποτα δεν άλλαξε.')))],
+    kept: ['Το αντίγραφο δόθηκε', () => map(note('warn', t('Βρείτε μαζί το αντίγραφο', 'Βρες το αντίγραφο', 'Βρείτε το αντίγραφο'), t('Το βλέπετε στα αρχεία της συσκευής;', 'Το βλέπεις στα αρχεία της συσκευής;', 'Το βλέπετε στα αρχεία της συσκευής;'), btn('Ναι, ενημέρωση', 'updating') + btn('Όχι ακόμη', 'unsaved', 1), 'hot'))],
+    newer: ['Πρόοδος από νεότερη έκδοση', () => map(note('warn', t('Φώναξε έναν μεγάλο', 'Η εφαρμογή εδώ είναι παλιά', 'Η εφαρμογή εδώ είναι παλιά'), t('Η εφαρμογή εδώ είναι παλιά. Ό,τι κάνεις τώρα δεν σώζεται. Τίποτα δεν σβήστηκε.', 'Ό,τι κάνεις τώρα δεν σώζεται. Τίποτα δεν σβήστηκε.', 'Ό,τι κάνετε τώρα δεν σώζεται. Τίποτα δεν σβήστηκε.'), btn('Άνοιγμα ξανά', 'map'), 'hot'))],
+  },
+  '2. Νησί που δεν ανοίγει': {
+    offline: ['Δεν κατέβηκε', () => island(note('net', t('Δεν μπορώ να φέρω το νησί', 'Το νησί δεν κατέβηκε', 'Η ενότητα δεν κατέβηκε'), t('Ίσως λείπει το ίντερνετ. Πάμε σε άλλο;', 'Ίσως λείπει το ίντερνετ, ίσως φταίμε εμείς.', 'Ίσως λείπει το ίντερνετ, ίσως φταίμε εμείς.'), btn('Δοκιμή ξανά', 'offline', 0, '↻') + other()))],
+    which: ['2γ. Ποια ανοίγουν τώρα', () => `<div class="row end">${btn('Ρυθμίσεις', 'settings', 1)}</div><h1 tabindex="-1">${t('Πού θα ταξιδέψουμε;', 'Διάλεξε νησί', 'Θεματικές ενότητες')}</h1><div class="isles" data-sail="yellow">${isle('Ο άνεμος και τα πανιά', boatArt(60, 25), tag('dev', 'Στη συσκευή'), 'map')}${isle('Κόμποι', knot, tag('net', 'Θέλει ίντερνετ'), 'offline')}${isle('Ασφάλεια', ring, '<span class="soft">Έρχεται</span>')}</div>`],
+    stale: ['2β. Άλλαξε στο μεταξύ', () => island(note('turn', t('Το νησί άλλαξε', 'Το νησί άλλαξε', 'Η ενότητα άλλαξε'), t('Πάτα το κουμπί να το ανοίξω ξανά.', 'Η εφαρμογή ενημερώθηκε. Η πρόοδός σου είναι σωσμένη.', 'Η εφαρμογή ενημερώθηκε. Η πρόοδός σας είναι σωσμένη.'), btn('Άνοιγμα ξανά', 'stale2', 0, '↻') + other()))],
+    stale2: ['2β. Δεν άνοιξε ούτε τώρα', () => island(note('net', 'Δεν άνοιξε ούτε τώρα', t('Δοκίμασε όταν έχεις ίντερνετ.', 'Δοκίμασε όταν έχεις ίντερνετ.', 'Δοκιμάστε όταν έχετε ίντερνετ.'), other()))],
+    nodata: ['Πρώτη φορά χωρίς ίντερνετ', () => `<h1 tabindex="-1">Sailing School</h1>${note('net', 'Χρειάζεται ίντερνετ μία φορά', t('Φώναξε έναν μεγάλο να συνδέσει τη συσκευή.', 'Σύνδεσε τη συσκευή και δοκίμασε ξανά.', 'Συνδέστε τη συσκευή και δοκιμάστε ξανά.'), btn('Δοκιμή ξανά', 'nodata', 0, '↻'))}`],
+  },
+  '3. Εγκατάσταση (ρυθμίσεις)': {
+    ios: ['iPhone και iPad', () => settings(`<h2>Στην οθόνη Αφετηρίας</h2>${grown(ios(), 1)}`)],
+    android: ['Android και υπολογιστής', () => settings(`<h2>Εγκατάσταση</h2>${grown(`<p>Ανοίγει από εικονίδιο, και χωρίς ίντερνετ.</p><div class="row">${btn('Εγκατάσταση', 'installed')}</div>`, 1)}`)],
+    installed: ['Έγινε', () => settings('<h2>Εγκατάσταση</h2><p>Είναι στη συσκευή.</p>')],
+    refused: ['Δεν έγινε', () => settings(`<h2>Εγκατάσταση</h2>${grown(`<p>Ανοίγει από εικονίδιο, και χωρίς ίντερνετ.</p><div class="row">${btn('Εγκατάσταση', 'installed')}</div>`, 1)}`, 'Δεν έγινε εγκατάσταση. Τίποτα δεν άλλαξε.')],
+    settings: ['Ρυθμίσεις', () => settings('<h2>Εγκατάσταση</h2><p>Είναι στη συσκευή.</p>')],
+  },
+  '4. Πρώτο άνοιγμα από το εικονίδιο': {
+    first: ['Νέο σκάφος ή αντίγραφο', () => first()],
+    firsterr: ['Δεν είναι αντίγραφο', () => first('Το αρχείο δεν είναι αντίγραφο αυτής της εφαρμογής. Τίποτα δεν άλλαξε.')],
+    firstok: ['Ήρθαν τα σκάφη', () => first('Ήρθαν 2 σκάφη. Ανοίγει το «Ποιο σκάφος;».')],
+  },
+  'Διορθώσεις στην εφαρμογή': {
+    age: ['Αλλαγή ηλικίας: πίσω και «Τώρα»', () => `<div class="row">${btn('← Πίσω', 'settings', 1)}</div><h1 tabindex="-1">Πόσων χρονών είσαι;</h1><div class="ages" data-sail="white">${age('8–12', 'Με εικόνες και την Τσάμα', band() === 'kids')}${age('13–17', 'Σενάρια και προκλήσεις', band() === 'teens')}${age('18+', 'Πλήρεις όροι', band() === 'adults')}</div>`],
+    gone: ['Το σκάφος διαγράφηκε αλλού', () => `<h1 tabindex="-1">Ποιο σκάφος;</h1>${note('turn', 'Το σκάφος διαγράφηκε', 'Έγινε σε άλλο παράθυρο.')}<div class="isles" data-sail="yellow">${isle('Δελφίνι', boatArt(60, 25), '<span class="soft">13–17, κίτρινο πανί</span>', 'map')}</div>`],
+    loading: ['Φορτώνει', () => '<h1 tabindex="-1">Sailing School</h1><p>Φορτώνει…</p>'],
+    slow: ['Δεν φορτώνει', () => `<h1 tabindex="-1">Sailing School</h1><p>Δεν άνοιξε. Έλεγξε το ίντερνετ και δοκίμασε ξανά. Αν επιμένει, ίσως χρειάζεται νεότερος περιηγητής.</p><div class="row">${btn('Δοκιμή ξανά', 'loading')}</div>`],
+  },
+};
+function unsaved(update, say = '') {
+  const title = t('Στοπ! Φώναξε έναν μεγάλο', 'Η πρόοδός σου δεν σώζεται', 'Η πρόοδός σας δεν σώζεται');
+  const what = update ? t('Ό,τι έμαθες δεν έχει σωθεί. Αν αλλάξει ή κλείσει η εφαρμογή, θα χαθεί.', 'Αν ενημερώσεις ή κλείσεις την εφαρμογή, θα χαθεί.', 'Αν ενημερώσετε ή κλείσετε την εφαρμογή, θα χαθεί.') : t('Ό,τι έμαθες δεν έχει σωθεί. Αν κλείσει η εφαρμογή, θα χαθεί.', 'Αν κλείσεις την εφαρμογή, θα χαθεί.', 'Αν κλείσετε την εφαρμογή, θα χαθεί.');
+  const act = btn(band() === 'kids' ? 'Κρατήστε αντίγραφο' : keep(), update ? 'kept' : 'failing') + (update ? btn(t('Όχι τώρα', 'Αργότερα', 'Αργότερα'), 'failing', 1) : '');
+  return `<section class="note hot" aria-labelledby="nt">${icon('warn')}<div><h2 id="nt">${title}</h2><p>${what}</p>${say ? `<p><strong>${say}</strong></p>` : ''}${grown(`<div class="row">${act}</div>`, !!say)}</div></section>`;
+}
+function first(say = '') {
+  return `<h1 tabindex="-1">Καλώς ήρθες</h1><div class="isles" data-sail="white">${isle('Νέο σκάφος', boatArt(60, 25), '<span class="soft">Ξεκινώ τώρα</span>', 'age')}${isle('Έχω αντίγραφο', knot.replace(/d="[^"]+"/, 'd="M-16 18V-18H8L16-10V18ZM-8 2H8M-8 10H8"'), '<span class="soft">Μαζί με έναν μεγάλο</span>', say ? 'firstok' : 'firsterr')}</div><p class="say" aria-live="polite">${say}</p>`;
+}
+const all = Object.assign({}, ...Object.values(V));
+$('#m').innerHTML = Object.entries(V).map(([g, o]) => `<optgroup label="${g}">${Object.entries(o).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join('')}</optgroup>`).join('');
+let ready = 0;
+function draw(focus) {
+  const m = $('#m').value;
+  if (['first', 'firsterr', 'firstok', 'age', 'gone', 'loading', 'slow'].includes(m)) delete document.documentElement.dataset.band; else document.documentElement.dataset.band = band();
+  document.documentElement.style.fontSize = $('#s').value;
+  $('#frame').style.width = $('#w').value;
+  $('main').innerHTML = all[m][1]();
+  $('#live').textContent = [...document.querySelectorAll('#nt')].map((e) => e.textContent).join('');
+  ready = performance.now() + 400; // the second tap of a double tap does nothing
+  if (focus) $('h1').focus({ preventScroll: true });
+}
+document.querySelector('main').addEventListener('click', (e) => {
+  const go = e.target.closest('[data-go]')?.dataset.go;
+  if (!go || performance.now() < ready) return;
+  $('#m').value = go; draw(true);
+});
+for (const i of ['#m', '#b', '#s', '#w']) $(i).onchange = () => draw();
+draw();
+</script>
+</body>
+</html>
