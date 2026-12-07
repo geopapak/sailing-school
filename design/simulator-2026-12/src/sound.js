@@ -1,0 +1,29 @@
+// Wind and water, made from filtered noise. No files. Silent until the player asks for it.
+export function createSound() {
+  let a = null;
+  const lane = (ctx, noise, type, freq, q) => {
+    const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    n.buffer = noise; n.loop = true; f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = 0;
+    n.connect(f).connect(g).connect(ctx.destination); n.start(); return { f, g };
+  };
+  return {
+    /** Call from a click or a key: browsers do not start sound otherwise. */
+    play(on) {
+      if (!on) { a?.ctx.suspend(); return; }
+      if (!a) {
+        const ctx = new AudioContext(), noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), d = noise.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        a = { ctx, wind: lane(ctx, noise, 'bandpass', 420, 0.7), sea: lane(ctx, noise, 'lowpass', 900, 0.2) };
+      }
+      a.ctx.resume().catch(() => {}); // a browser may refuse: the game goes on without sound
+    },
+    /** Apparent wind and boat speed in m/s: a gust is heard before it is felt. */
+    set(wind, speed) {
+      if (!a || a.ctx.state !== 'running') return;
+      const t = a.ctx.currentTime;
+      a.wind.g.gain.setTargetAtTime(Math.min(0.12, wind * 0.009), t, 0.3); a.wind.f.frequency.setTargetAtTime(260 + wind * 45, t, 0.3);
+      a.sea.g.gain.setTargetAtTime(Math.min(0.09, 0.012 + Math.max(0, speed) * 0.018), t, 0.3);
+    },
+    get state() { return a?.ctx.state ?? 'off'; },
+  };
+}
