@@ -1,0 +1,18 @@
+// Static files only (ADR 0001): no Worker code, so `public/_headers` applies to every response.
+// Only the owner deploys: `npm run deploy:staging` (docs/product/STAGING.md).
+{
+  "name": "sailing-school",
+  "compatibility_date": "2026-11-20",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  },
+  "preview_urls": false,
+  "env": {
+    // https://sailing-school-staging.<account>.workers.dev
+    "staging": {
+      "workers_dev": true
+    }
+  }
+}

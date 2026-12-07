@@ -40,6 +40,7 @@
     "content": "node scripts/check-content.ts",
     "size": "node scripts/check-size.mjs",
     "e2e": "playwright test",
-    "qa": "node scripts/qa.mjs"
+    "qa": "node scripts/qa.mjs",
+    "deploy:staging": "vite build --mode trial && npx --yes wrangler@4.166.0 deploy --env staging"
   }
 }
