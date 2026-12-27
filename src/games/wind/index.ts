@@ -26,8 +26,8 @@ const COURSES: Record<AgeBand, Course> = {
   adults: { start: [40, 375, 90], buoys: [[200, 375], [180, 85], [315, 345]], speed: 46, shift: 12 },
 };
 const STEER: Course = { start: [60, 330, 90], buoys: [[280, 330], [90, 200]], speed: 40, shift: 0 };
-/** Headings off the wind for the sail stage: beam reach, close hauled, broad reach. */
-export const TRIM_HEADINGS = [90, 55, 150] as const;
+/** Headings off the wind for the sail stage: beam reach, close hauled, run (170°, not dead downwind, so the sail side stays clear). */
+export const TRIM_HEADINGS = [90, 55, 170] as const;
 
 export const BUOY_RADIUS = 24;
 export const EDGE = { left: 14, right: 346, top: 24, bottom: 426 };
