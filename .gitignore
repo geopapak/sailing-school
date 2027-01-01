@@ -13,3 +13,4 @@ e2e/.out
 .private/
 .claude/settings.local.json
 .claude/worktrees/
+graft/
