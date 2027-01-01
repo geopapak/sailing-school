@@ -24,3 +24,10 @@ for (const [sail, angles] of Object.entries(CASES)) test(`${sail}: clear of the 
     if (c.length || w || hb) bad.push(`${a * side}°/${wind}kn main ${c.length}${c.length ? ` y ${Math.min(...c).toFixed(1)}-${Math.max(...c).toFixed(1)}` : ''} mast and wires ${w} boom ${hb} (main ${(s.main.angle * D).toFixed(0)} sail ${(s.front.angle * D).toFixed(0)})`); }
   assert.deepEqual(bad, []);
 });
+// The staysail hangs between the front sail and the mast: it must stay out of both, and out of the mainsail.
+const PAIRS = { jib: [42, 50, 70, 100], code0: [55, 75, 100, 125], asym: [90, 115, 140], sym: [115, 150, 172] };
+for (const [sail, angles] of Object.entries(PAIRS)) test(`staysail inside ${sail}: touches nothing`, () => {
+  const bad = []; for (const side of [1, -1]) for (const wind of [7, 14]) for (const a of angles) { let s = create({ wind, gusty: 0 }); s.psi = a * side / D; s.course = a * side; s.fore = s.want = sail; s.front.lead = s.front.pole = -side; s.inner.want = true; for (let i = 0; i < 1800; i++) s = step(s, {}); boat.reset(); boat.pose(s, s.t, 1 / 60);
+    const g = grid(boat.front('stay')), t = tris(g), w = [[[0, 1.4, -1.1], [0, 14.2, -1.1]], ...wires(s), boat.boom()].filter(([p, q]) => t.some(([o, e1, e2]) => hit(p, q, o, e1, e2))).length, n = [crossings(g, grid(boat.front(sail))).length, crossings(g, grid(boat.main)).length, w]; if (n.some(Boolean) || !boat.front('stay').visible) bad.push(`${a * side}° ${wind} kn: front ${n[0]} main ${n[1]} lines ${n[2]}`); }
+  assert.deepEqual(bad, []);
+});

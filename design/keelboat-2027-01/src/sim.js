@@ -23,6 +23,12 @@ export const SAILS = {
   sym: { area: 94, arm: 8.8, fore: 1.6, cl: 1.3, opt: 32, cdm: 1.35, min: 25, max: 105, from: [68, 92], hide: [181, 182, 1], secs: 10, limit: 18, best: [130, 180] },
 };
 const MAIN = { area: 36, arm: 6.6, aft: 0.7, cl: 1.3, opt: 19, cdm: 1.15, min: 3, max: 82 };
+/**
+ * A second sail at the bow, inside the front one; the crew sets and trims it. with: the front sails it goes with; hide: where the mainsail covers it (apparent);
+ * steal: the part of the front sail's wind that it takes, close to the wind and far off it; own: another part for one sail; light: what it takes on top in light air;
+ * same: it is the boat's own jib, left up.
+ */
+const INNER = { area: 9, arm: 4.9, fore: 0.35, cl: 1.35, opt: 18, cdm: 1.05, min: 10, max: 50, hide: [100, 145, 0.15], steal: [0.03, 0.12], own: { jib: 0.22 }, light: 0.13, secs: 4, with: ['jib', 'code0', 'asym', 'sym'] };
 export const REEF = [1, 0.74, 0.54];
 export const kite = (n) => n === 'asym' || n === 'sym';
 const holds = (n) => kite(n) ? 4 : 3; // winch: turns that the crew puts on: a big kite pulls more
@@ -50,7 +56,7 @@ export const MISSIONS = {
  * Other boats add themselves here (see design/boats-2027-01/src/fast.js). Optional: hand (sheets by hand, no winch), ease (heel from which the crew eases, 19),
  * up (closest course, 43), deep (course after a gybe), resist(u) in newtons, plane (knots), B.ce (7.5), B.skeg (15), B.out (degrees of heel for the crew to be fully out, 10), B.turn (helmsman's damping, 3.4).
  */
-export const BOATS = { cruiser: { B, MAIN, SAILS, MISSIONS } };
+export const BOATS = { cruiser: { B, MAIN, SAILS, INNER, MISSIONS } };
 export const boatOf = (s) => BOATS[s.boat];
 /** Knots that mean «fast enough for code zero» in the light-wind mission: the jib alone does not reach it. */
 export const LIGHT = 5.3;
@@ -65,6 +71,7 @@ export function create({ boat = 'cruiser', mission = 'free', wind, seed = 1, gus
   const { MISSIONS, MAIN } = BOATS[boat], m = MISSIONS[mission], w = wind ?? m.wind, side = Math.sign(m.start);
   const s = {
     boat, mission, seed: seed | 0, gusty, hard: (m.hard ?? 1) * gusty, windBase: 0, wind0: w * KN, tws0: w * KN, t: 0, x: 0, y: 0, psi: m.start * RAD, u: Math.min(2.6, w * 0.26), v: 0, r: 0, heel: 0, p: 0, rudder: 0,
+    inner: { want: false, set: 0, angle: 0, line: 0.6, lead: -side, wrong: 0, gain: 0 },
     course: m.start, via: 'bow', // degrees off the wind that the crew's helmsman keeps, and how to get there
     main: { angle: 0, sheet: 0.3, reef: 0, want: 0, left: 0 }, fore: m.sail, want: m.sail, set: 1,
     front: { lead: -side, line: 0.4, turns: holds(m.sail), guy: 0.3, pole: -side, poleT: 0, full: 1, angle: 0, load: 0, luff: false, stall: false, wrong: 0, backed: false },
@@ -101,12 +108,13 @@ export const grips = (turns) => 220 * Math.exp(0.94 * turns); // what one hand h
 
 /**
  * input: { helm, front, main: 'crew' or 'me', rudder -1..1 (1 turns right), mainSheet 0..1, line: 'sheet' | 'guy', pull, ease (held), crank (radians of the handle this tick),
+ *          assist: the wheel already carries what the boat needs to go straight, so that a small touch turns her the way it points; steady: the hand is off it and it keeps the angle to the wind,
  *          sheetTo 0..1: where the player's hands want the sheet, on a boat without winches,
- *          acts: ['turn+', 'turn-', 'release', 'tack', 'gybe', 'up', 'down', 'reef+', 'reef-', 'set:jib' ...] }
+ *          acts: ['turn+', 'turn-', 'release', 'tack', 'gybe', 'up', 'down', 'reef+', 'reef-', 'set:jib', 'inner+', 'inner-' ...] }
  */
 export function step(prev, input, dt = TICK) {
   if (prev.done) return prev.events.length ? { ...prev, events: [] } : prev;
-  const s = { ...prev, main: { ...prev.main }, front: { ...prev.front }, stats: { ...prev.stats }, events: [], gusts: prev.gusts.map((g) => ({ ...g })) };
+  const s = { ...prev, main: { ...prev.main }, front: { ...prev.front }, inner: { ...prev.inner }, stats: { ...prev.stats }, events: [], gusts: prev.gusts.map((g) => ({ ...g })) };
   const K = BOATS[s.boat], { B, MAIN, SAILS, MISSIONS } = K, say = (e) => s.events.push(e), M = MISSIONS[s.mission], F = s.front, acts = input.acts ?? [];
   s.t += dt;
   if (M.to) s.tws0 = lerp(s.wind0, M.to * KN, clamp(s.t / M.over, 0, 1));
@@ -120,6 +128,7 @@ export function step(prev, input, dt = TICK) {
 
   // orders
   for (const a of acts) {
+    if (a === 'inner+' || a === 'inner-') { s.inner.want = a === 'inner+'; continue; }
     const now = Math.sign(s.course) || 1;
     if (a === 'tack') { s.course = -now * (kite(s.fore) ? 125 : K.up ?? 43); s.via = Math.abs(off) > 130 ? 'stern' : 'bow'; } else if (a === 'gybe') { s.course = -now * (s.fore === 'sym' ? 165 : K.deep ?? 140); s.via = 'stern'; }
     else if (a === 'up' || a === 'down') s.course = now * clamp(Math.abs(s.course) + (a === 'up' ? -5 : 5), 38, 178);
@@ -129,10 +138,12 @@ export function step(prev, input, dt = TICK) {
     else if (a === 'keep') { s.course = clamp(Math.abs(off), 38, 178) * (Math.sign(off) || 1); s.via = 'bow'; } // the player leaves the wheel: the crew holds this angle
     else if (a.startsWith('set:')) s.want = a.slice(4);
   }
-  if (input.helm === 'me') { s.course = clamp(Math.abs(off), 38, 178) * (Math.sign(off) || 1); s.via = 'bow'; } // whoever steers sets the course: no old order may keep the boom hauled in
+  if (input.helm === 'me' && !input.steady) { const to = norm((off + s.r / RAD * 0.5) * RAD) / RAD; s.course = clamp(Math.abs(to), 38, 178) * (Math.sign(to) || 1); s.via = 'bow'; } // whoever steers sets the course: no old order may keep the boom hauled in, and a steady hand keeps it
 
   // change of sail: the crew takes one in and sets the other
-  if (s.want !== s.fore) { s.set -= dt / SAILS[s.fore].secs; if (s.set <= 0) { s.set = 0; s.fore = s.want; F.lead = F.pole = side; F.turns = holds(s.fore); F.line = Math.min(1, lineFor(s.fore, awa, s.boat) + 0.15); F.guy = guyFor(awa); F.full = 0; say('hoist'); } }
+  const N = s.inner, Q = K.INNER;
+  if (Q?.same && N.want && s.fore === 'jib' && s.want !== 'jib' && s.set === 1) { Object.assign(N, { set: 1, line: F.line, angle: F.angle, lead: F.lead, wrong: 0 }); s.set = 0; } // the jib stays where it is and the other goes up around it
+  if (s.want !== s.fore) { s.set -= dt / SAILS[s.fore].secs; if (s.set <= 0) { s.set = 0; s.fore = s.want; F.lead = F.pole = side; F.turns = holds(s.fore); F.line = Math.min(1, lineFor(s.fore, awa, s.boat) + 0.15); F.guy = guyFor(awa); F.full = 0; say('hoist'); if (Q?.same && s.fore === 'jib' && N.set > 0) { s.set = N.set; N.set = 0; F.line = N.line; F.lead = N.lead; } } }
   else if (s.set < 1) { s.set = Math.min(1, s.set + dt / SAILS[s.fore].secs); if (s.set === 1) say('set'); }
 
   // mainsail
@@ -170,7 +181,16 @@ export function step(prev, input, dt = TICK) {
   const fAtt = F.backed ? norm(beta - F.angle) / RAD : fr - set; F.attack = fAtt; F.luff = !F.backed && fAtt < (kite(s.fore) ? 9 : 5); F.stall = fAtt > d.opt * 1.75 && awa < d.best[1] + 10;
   F.full = clamp(F.full + (kite(s.fore) && (fAtt < 7 || awa < d.from[0]) ? -1.6 : 0.8) * dt, 0, 1);
   const pole = s.fore === 'sym' ? clamp(1.08 - Math.abs(F.guy - guyFor(awa)) * 1.3, 0.35, 1) * (F.poleT ? 0.6 : 1) : 1;
-  const cover = lerp(1, d.hide[2], ramp(awa, d.hide[0], d.hide[1])), power = s.set * (F.backed ? 1 : ramp(awa, ...d.from)) * cover * pole * (kite(s.fore) ? F.full : 1);
+  // the second sail: it fills the gap under the big one, and takes some of its wind
+  let take = 0, inner = null;
+  if (Q && (N.set > 0 || N.want)) {
+    N.set = clamp(N.set + (N.want && Q.with.includes(s.fore) && (N.set > 0 || s.set === 1) ? 1 : -1) * dt / Q.secs, 0, 1);
+    let g = beta / RAD * N.lead; if (g < -150) g += 360; const wrong = g < -4; N.wrong = wrong ? N.wrong + dt : 0; if (N.wrong > 0.8 || !N.set) { N.lead = side; N.line = 0.6; N.wrong = 0; }
+    N.line = toward(N.line, clamp((awa - Q.opt - Q.min) / (Q.max - Q.min), 0, 1), 0.15 * dt, 0.5 * dt); const at = lerp(Q.min, Q.max, N.line), to = wrong ? at : Math.min(at, Math.max(0, g)); N.angle = N.lead * to * RAD;
+    const fills = N.set * (wrong ? 1 : ramp(awa, 12, 21)) * lerp(1, Q.hide[2], ramp(awa, Q.hide[0], Q.hide[1])); inner = force(q0 * Q.area * fills, Q, wrong ? norm(beta - N.angle) / RAD : Math.max(0, g - to) * N.lead, df, ds);
+    take = N.set * ((Q.own?.[s.fore] ?? lerp(Q.steal[0], Q.steal[1], ramp(awa, 85, 140))) + Q.light * (1 - ramp(s.tws0 / KN, 5, 11)));
+  }
+  const cover = lerp(1, d.hide[2], ramp(awa, d.hide[0], d.hide[1])), power = s.set * (F.backed ? 1 : ramp(awa, ...d.from)) * cover * pole * (kite(s.fore) ? F.full : 1) * (1 - take);
   const ff = force(q0 * d.area * power, d, F.backed ? fAtt : Math.max(0, fAtt) * F.lead, df, ds);
   F.load = F.luff ? ff.total * 0.1 + 25 * s.set : ff.total * 0.72 * s.set;
   F.power = power;
@@ -179,19 +199,21 @@ export function step(prev, input, dt = TICK) {
   // hull, keel, rudder
   const hgt = waveHeight(s.tws0), chop = 1 + hgt * 0.28 * Math.max(0, Math.cos(s.psi - s.windBase)), n = Math.abs(s.u) / B.hull;
   const drag = Math.sign(s.u) * (K.resist ? K.resist(Math.abs(s.u)) : B.fric * s.u * s.u + B.wave * n ** 6) * (1 + (heel / 42) ** 2 * 0.5) * chop, grip = B.keel * (0.12 + Math.abs(s.u)) * (0.3 + 0.7 * hc);
-  ff.s += flog;
-  const drive = mf.f + ff.f - Math.abs(flog) * 0.15 + 0.61 * B.windage * af * Math.abs(af) * 0.5, push = mf.s + ff.s + 0.61 * B.windage * as * Math.abs(as);
+  if (inner) { N.gain = inner.f - ff.f * take / (1 - take); ff.f += inner.f; } // what the boat wins or loses with it, in newtons
+  ff.s += flog; const is = inner?.s ?? 0;
+  const drive = mf.f + ff.f - Math.abs(flog) * 0.15 + 0.61 * B.windage * af * Math.abs(af) * 0.5, push = mf.s + ff.s + is + 0.61 * B.windage * as * Math.abs(as);
   s.grip = clamp(1 - (heel - 24) / 26, 0.1, 1); // a heeled rudder comes out of the water
-  let want = clamp(input.rudder ?? 0, -1, 1); if (input.helm !== 'me') want = helmsman(s, off);
+  const pull = mf.s * MAIN.aft * -1 + ff.s * d.fore + is * (Q?.fore ?? 0) - drive * (B.ce ?? 7.5) * Math.sin(s.heel) * 0.9, bite = B.rudder / 9 * s.u * Math.abs(s.u) * s.grip; // how the sails turn her, and what a full rudder can do
+  let want = clamp(input.rudder ?? 0, -1, 1); if (input.helm !== 'me' || input.steady) want = helmsman(s, off); if (input.helm === 'me' && input.assist && s.u > 0.8) want = clamp(want - clamp(pull / bite, -0.9, 0.9), -1, 1);
   s.rudder = toward(s.rudder, want, 1.6 * dt);
-  const yaw = B.rudder / 9 * s.rudder * s.u * Math.abs(s.u) * s.grip + mf.s * MAIN.aft * -1 + ff.s * d.fore - drive * (B.ce ?? 7.5) * Math.sin(s.heel) * 0.9;
+  const yaw = B.rudder / 9 * s.rudder * s.u * Math.abs(s.u) * s.grip + mf.s * MAIN.aft * -1 + ff.s * d.fore + is * (Q?.fore ?? 0) - drive * (B.ce ?? 7.5) * Math.sin(s.heel) * 0.9;
   const r = s.r, lee = Math.abs(grip * s.v) * Math.abs(s.v) / Math.max(0.8, Math.abs(s.u)) * 0.5;
   s.u += ((drive - drag - lee * Math.sign(s.u) - Math.abs(s.rudder) * (B.skeg ?? 15) * s.u * Math.abs(s.u)) / B.mass + r * s.v) * dt;
   s.v += (push / B.mass - r * s.u - grip * s.v / B.mass) * dt;
   s.r += (yaw - B.yawD * r * (0.3 + Math.abs(s.u))) / B.yawI * dt;
   const phi = Math.abs(s.heel), gz = phi < 1.05 ? B.gm * Math.sin(phi) * (1 - 0.28 * phi) : Math.max(0.1, B.gm * 0.61 - (phi - 1.05) * 0.5);
   const tilt = (wave(s.x + cos * 1.6, s.y - sin * 1.6, s.t, hgt, s.windBase) - wave(s.x - cos * 1.6, s.y + sin * 1.6, s.t, hgt, s.windBase)) / 3.2, crew = B.hands * clamp(-s.heel / ((B.out ?? 10) * RAD), -1, 1);
-  const arm = (mf.s * (MAIN.arm - G.reef * 1.0) + ff.s * d.arm) * hc;
+  const arm = (mf.s * (MAIN.arm - G.reef * 1.0) + ff.s * d.arm + is * (Q?.arm ?? 0)) * hc;
   s.p += (arm + crew - B.mass * 9.81 * (gz * Math.sign(s.heel) + 0.3 * tilt) - B.rollD * s.p) / B.rollI * dt + jolt; s.heel = clamp(s.heel + s.p * dt, -1.25, 1.25);
 
   // move

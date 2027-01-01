@@ -1,6 +1,6 @@
 // The fast boat, its sails and its four people, drawn by code. three: x starboard, y up, z aft. 6.4 metres, open transom, tiller, no winches.
 import * as THREE from 'three';
-import { V, mat, between, sheetOf } from '../../keelboat-2027-01/src/bay.js';
+import { V, mat, between, sheetOf, weld } from '../../keelboat-2027-01/src/bay.js';
 import { kite } from '../../keelboat-2027-01/src/sim.js';
 import { seams, fan, rope, sailPlan } from '../../keelboat-2027-01/src/sails.js';
 import { person } from '../../keelboat-2027-01/src/yacht.js';
@@ -40,10 +40,11 @@ export function sport() {
   for (const q of [-1, 1]) { const tip = V(q * 0.6, SPREAD + 0.03, MZ + 0.24); add(between(V(0, SPREAD, MZ), tip, 0.018, carbon), between(V(q * 1.0, 0.72, MZ + 0.3), tip, 0.007, metal), between(tip, HOUNDS, 0.007, metal), between(V(q * 0.98, 0.72, MZ + 0.28), V(0, SPREAD - 0.1, MZ), 0.006, metal)); }
   const rig = new THREE.Group(); rig.position.set(0, 0, MZ); add(rig); rig.add(between(V(0, BOOM, 0.05), V(0, BOOM - 0.02, E + 0.12), 0.045, carbon), between(V(0, 0.98, 0.06), V(0, BOOM - 0.04, 0.85), 0.018, dark));
 
-  const plan = sailPlan({ all, rig, poleG: null, paint: PAINT, dims: { MZ, BOOM, E, P, roach: 0.55, head: 0.95, JIB: 2.15, ASYM: 4.7, k0: 0.64, SPRIT, STEM, MASTHEAD, HOUNDS, shroud } }), { clew } = plan;
-  const tail = rope(all, 3, '#e2502b'), lazy = rope(all, 3, '#a54a30'), mainR = rope(all, 3, '#e9edf0'), vane = new THREE.Group(); vane.position.set(0, 9.25, MZ); vane.add(new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.5, 6).rotateX(-PI / 2), mat('#e2502b', 0.6, { emissive: '#5a1600' }))); add(vane);
+  const plan = sailPlan({ all, rig, poleG: null, paint: PAINT, inner: { name: 'jib', T: STEM, H: HOUNDS, foot: 2.15, hollow: 0.2 }, dims: { MZ, BOOM, E, P, roach: 0.55, head: 0.95, JIB: 2.15, ASYM: 4.7, k0: 0.64, SPRIT, STEM, MASTHEAD, HOUNDS, shroud } }), { clew, clew2 } = plan;
+  const tail = rope(all, 3, '#e2502b'), lazy = rope(all, 3, '#a54a30'), mainR = rope(all, 3, '#e9edf0'), sheet2 = rope(all, 3, '#9fb0b8'), vane = new THREE.Group(); vane.position.set(0, 9.25, MZ); vane.add(new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.5, 6).rotateX(-PI / 2), mat('#e2502b', 0.6, { emissive: '#5a1600' }))); add(vane);
   const crew = [person('#f4f7f8', '#17324a'), person('#3c9a8f', '#f2b632'), person('#7c93a3', '#f4f7f8'), person('#f2b632', '#e2502b')]; for (const c of crew) { c.all.scale.setScalar(0.97); add(c.all); }
   all.rotation.order = 'YXZ'; all.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); top.castShadow = false; for (const c of [plan.main, ...Object.values(plan.cloths)]) c.mesh.receiveShadow = false;
+  weld(all);
 
   const S = { side: 0, run: 0, aft: 0, back: 0 }, a = V(0, 0, 0), yAxis = V(0, 1, 0); let first = true;
   return {
@@ -64,6 +65,7 @@ export function sport() {
       // ropes: everything ends in somebody's hands
       const hand = V(trim.all.position.x - w * 0.3, 1.12, trim.all.position.z - 0.1), block = big ? V(lee * 0.98, 0.8, 2.75) : V(lee * 0.52, 0.86, -0.35);
       if (set > 0.5) { tail([clew, block, hand]); lazy(big ? [clew, V(0, 1.0, -3.3), V(-lee * 0.98, 0.8, 2.75)] : [clew, V(-lee * 0.1, 0.95, MZ - 0.25), V(-lee * 0.52, 0.86, -0.35)]); } else { tail(null); lazy(null); }
+      const q2 = -s.inner.lead; sheet2(s.inner.set > 0.5 ? [clew2, V(q2 * 0.52, 0.86, -0.35), V(q2 * 0.62, 0.8, 0.5)] : null); // the jib that stays up is made fast
       a.set(0, BOOM - 0.05, E * 0.62).applyAxisAngle(yAxis, -s.main.angle); mainR([V(a.x, a.y, a.z + MZ), V(0, 0.74, 0.95), V(mst.all.position.x - w * 0.3, 1.1, mst.all.position.z - 0.1)]);
       a.set(0, 0.28, -1.05).applyAxisAngle(yAxis, rud.rotation.y); stick(aboard ? [V(a.x, 0.55 + a.y, 3.18 + a.z), V(w * 0.6, 1.0, 2.5)] : [V(a.x, 0.55 + a.y, 3.18 + a.z), V(helm.all.position.x - w * 0.3, 1.14, helm.all.position.z - 0.05)]);
       first = false;

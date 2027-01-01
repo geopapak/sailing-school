@@ -55,6 +55,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 #goal{margin:8px 0 0;width:min(100%,264px);padding:6px 12px 9px;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
 #goal i{display:inline-block;font-style:normal;font-weight:900;color:#ffd23c}
 #goal div{height:7px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:4px}#bar{display:block;height:100%;width:0;background:#ffd23c}
+#strip{display:flex;gap:7px;align-items:center;margin:8px 0 1px;font-size:12px;line-height:1}#strip[data-flip="1"]{flex-direction:row-reverse}#goal #strip i{position:relative;flex:1;height:18px;border-radius:4px;background:rgba(255,255,255,.22)}#strip b{position:absolute;top:0;bottom:0;border-radius:3px;background:repeating-linear-gradient(115deg,#ffd23c 0 5px,#d9a800 5px 8px)}#pin{position:absolute;top:-4px;bottom:-4px;width:8px;margin-left:-4px;border-radius:4px;background:#fff;border:2px solid #0b2b39}#pin[data-in="1"]{box-shadow:0 0 0 3px #fff}
 #hint{position:absolute;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));width:max-content;max-width:min(calc(100% - 20px),480px);margin:0;padding:8px 16px;text-align:center;font-weight:600}
 .left{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));width:min(46%,236px);display:grid;gap:8px}
 #stations{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
@@ -113,7 +114,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
     </div>
     <div class="tools"><button class="glass" id="sailb" aria-expanded="false" aria-controls="sails">Πανιά</button><button class="glass" id="cam">Κάμερα</button><button class="glass" id="pause">Παύση</button><button class="glass" id="snd" aria-label="Ήχος" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9Z" fill="currentColor"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button></div>
   </div>
-  <div class="glass" id="goal"><span id="gt"></span><div><span id="bar"></span></div></div>
+  <div class="glass" id="goal"><span id="gt"></span><div><span id="bar"></span></div><p id="strip" aria-hidden="true" hidden><span>Όρτσα</span><i><b id="sweet"></b><u id="pin"></u></i><span>Πρύμα</span></p></div>
   <p class="glass" id="hint" role="status" aria-live="polite" hidden></p>
   <div class="left">
     <div class="pad" id="orders" role="group" aria-label="Εντολές στον τιμονιέρη"><button class="glass" data-act="up">Όρτσα 5°</button><button class="glass" data-act="down">Πόδισε 5°</button><button class="glass" data-act="tack">Τακ</button><button class="glass" data-act="gybe">Πόντζα</button></div>

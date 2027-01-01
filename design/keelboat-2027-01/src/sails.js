@@ -12,6 +12,7 @@ export const PAINT = {
   jib: (x, w, h) => { x.fillStyle = '#f6f5ee'; x.fillRect(0, 0, w, h); seams(x, w, h, 10, 20); x.fillStyle = '#0b5672'; x.fillRect(w - 12, 0, 12, h); x.fillRect(0, h - 16, w, 16); },
   code0: (x, w, h) => { x.fillStyle = '#e4e9ea'; x.fillRect(0, 0, w, h); seams(x, w, h, 14, 40); x.fillStyle = '#3c9a8f'; x.fillRect(0, h * 0.44, w, h * 0.07); x.fillRect(w - 14, 0, 14, h); },
   asym: (x, w, h) => { const c = ['#e2502b', '#f6f1e4', '#e2502b', '#f2b632', '#e2502b', '#f6f1e4', '#e2502b']; fan(x, w, h, c, 0.5); },
+  stay: (x, w, h) => { x.fillStyle = '#f6f5ee'; x.fillRect(0, 0, w, h); seams(x, w, h, 7, 24); x.fillStyle = '#e2502b'; x.fillRect(w - 16, 0, 16, h); x.fillRect(0, h - 24, w, 24); },
   sym: (x, w, h) => { const c = ['#1d5fa8', '#ffffff', '#1d5fa8', '#ffffff', '#1d5fa8', '#ffffff', '#1d5fa8']; fan(x, w, h, c, 0.5); x.fillStyle = '#f2b632'; x.fillRect(0, h * 0.56, w, h * 0.07); },
 };
 export function fan(x, w, h, colors, mid) { // rays from the head, level panels below
@@ -34,19 +35,20 @@ export function rope(group, n, color) {
 
 /**
  * all: the boat; rig: turns with the boom; poleG: the spinnaker pole or nothing; paint: a picture for 'main' and for each front sail.
+ * inner: how the second sail at the bow hangs { name of its cloth, T tack, H head, foot, hollow }.
  * dims: MZ mast, BOOM height, E foot of the mainsail, P its luff, roach, head, JIB foot, ASYM width, k0 size against the 10 m boat, the corners SPRIT, STEM, MASTHEAD, HOUNDS, and shroud(y), half the width of the rigging.
  */
-export function sailPlan({ all, rig, poleG, paint, dims }) {
+export function sailPlan({ all, rig, poleG, paint, inner, dims }) {
   const { MZ, BOOM, E, P, roach, head, JIB, ASYM, k0, SPRIT, STEM, MASTHEAD, HOUNDS, POLE, shroud } = dims;
   const cloths = {}; for (const n of Object.keys(paint)) if (n !== 'main') cloths[n] = cloth(paint[n], all); const main = cloth(paint.main, rig);
   for (const c of [main, ...Object.values(cloths)]) c.mesh.receiveShadow = false;
-  const S = { reef: 0, fore: 0, pole: 0, full: 1 }, clew = V(0, 0, 0), q1 = new THREE.Quaternion(), face = V(0, 0, 0), yAxis = V(0, 1, 0), a = V(0, 0, 0);
+  const S = { reef: 0, fore: 0, pole: 0, full: 1, inner: null }, clew = V(0, 0, 0), clew2 = V(0, 0, 0), q1 = new THREE.Quaternion(), face = V(0, 0, 0), yAxis = V(0, 1, 0), a = V(0, 0, 0);
   return {
-    main, cloths, clew,
+    main, cloths, clew, clew2,
     /** For sails.check.mjs: both ends of the boom. */
     boom: () => [0.3, E + 0.2].map((z) => { a.set(0, BOOM, z).applyAxisAngle(yAxis, rig.rotation.y); return [a.x, a.y, a.z + MZ]; }),
     /** Light through a sail when the sun is behind it. */
-    glow(eye) { all.getWorldQuaternion(q1); for (const [c, ang] of [[main, S.mainA], ...Object.entries(cloths).filter(([, c]) => c.mesh.visible).map(([, c]) => [c, S.foreA])]) { face.set(1, 0, 0).applyAxisAngle(yAxis, -ang).applyQuaternion(q1); const sun = face.dot(SUN), my = face.dot(eye) / eye.length(); c.m.emissiveIntensity = clamp(0.2 - Math.sign(my) * sun * Math.min(1, Math.abs(my) * 6) * 0.34, 0.08, 0.46); } },
+    glow(eye) { all.getWorldQuaternion(q1); for (const [c, ang] of [[main, S.mainA], ...Object.entries(cloths).filter(([, c]) => c.mesh.visible).map(([n, c]) => [c, n === inner.name && S.inner !== null ? S.inner : S.foreA])]) { face.set(1, 0, 0).applyAxisAngle(yAxis, -ang).applyQuaternion(q1); const sun = face.dot(SUN), my = face.dot(eye) / eye.length(); c.m.emissiveIntensity = clamp(0.2 - Math.sign(my) * sun * Math.min(1, Math.abs(my) * 6) * 0.34, 0.08, 0.46); } },
     /** Shapes every sail; gives back the end of the pole. */
     pose(s, time, k) {
       const F = s.front, ease = (key, to, speed) => { S[key] = damp(S[key], to, speed, k); return S[key]; }, va = s.aw.speed, side = Math.sign(s.aw.angle) || 1;
@@ -58,23 +60,30 @@ export function sailPlan({ all, rig, poleG, paint, dims }) {
           o.set(along * si + b * co, y, along * co - b * si + 0.1); }); }
       // A front sail bends around what stands to leeward of the mast: the mast itself, the belly of the mainsail and, outside the shrouds, the rigging.
       const mc = Math.cos(s.main.angle), ms = Math.sin(s.main.angle), step01 = (x, lo, hi) => { const k = clamp((x - lo) / (hi - lo), 0, 1); return k * k * (3 - 2 * k); };
-      const clear = (o, q, outside) => { // q: +1 or -1, the leeward side
+      const clear = (o, q, outside, gap = 0.2) => { // q: +1 or -1, the leeward side; gap: metres of air
         if (outside && o.y < HOUNDS.y + 0.1) { const wire = shroud(o.y), need = (wire + 0.1) * step01(o.z, MZ - 2.6 * k0, MZ + 0.1) * (1 - step01(o.z, MZ + 0.6, MZ + 0.6 + 1.6 * k0)); if (q * o.x < need) o.x = q * need; }
         const z = o.z - MZ, along = z * mc - o.x * ms, over = o.x * mc + z * ms, v = clamp((o.y - BOOM - 0.1) / P, 0, 1), ch = E * (1 - v) + roach * Math.sin(PI * v ** 0.8) + (head > 0.14 ? head * v : 0.14), u = clamp((along - 0.1) / ch, 0, 1); // in the axes of the boom
-        const need = (0.2 + ch * (0.16 * u * (1 - u) ** 1.35 * 4.97 + 0.24 * v * u)) * step01(along, -1.3 * k0, 0) * (1 - step01(along, ch, ch + 0.8 * k0)), push = need - q * over;
+        const need = (gap + ch * (0.16 * u * (1 - u) ** 1.35 * 4.97 + 0.24 * v * u)) * step01(along, -1.3 * k0, 0) * (1 - step01(along, ch, ch + 0.8 * k0)), push = need - q * over;
         if (push > 0) { o.x += q * push * mc; o.z += q * push * ms; }
       };
       // front sail
-      for (const n in cloths) cloths[n].mesh.visible = n === s.fore && s.set > 0.02;
+      const N = s.inner, two = N.set > 0.02; for (const n in cloths) cloths[n].mesh.visible = n === s.fore && s.set > 0.02 || two && n === inner.name;
       const big = kite(s.fore), lead = F.lead, A = S.foreA, cx = -Math.sin(A), cz = Math.cos(A), nx = -lead * Math.cos(A), nz = -lead * Math.sin(A), set = s.set, fl = F.luff || F.backed ? 1 : 0; // c: along the foot, n: to leeward
       if (poleG) { const poleA = F.pole * lerp(0.2, 1.42, F.guy) * (F.poleT ? 1 - clamp(F.poleT / 4, 0, 1) : 1); ease('pole', poleA, 4); poleG.visible = s.fore === 'sym' && set > 0.02; poleG.rotation.y = -S.pole; poleG.rotation.x = 0.06; }
       const tip = poleG ? V(Math.sin(S.pole) * POLE, 2.72, MZ - 0.1 - Math.cos(S.pole) * POLE) : null;
+      /** A sail on a stay from T to H. A: its angle, q: +1 or -1 to leeward, fl: how much it shakes, roll: 0..1 how far it is unrolled, up: 0..1 how far it is hoisted. */
+      const hang = (c, T, H, foot, hollow, deep, lift, roll0, up, A, q, fl, stall, outside, free, end, gap) => {
+        const cx = -Math.sin(A), cz = Math.cos(A), nx = q * Math.cos(A), nz = q * Math.sin(A);
+        const at = (u, v, o) => { const w = 0.03 + 0.95 * v * up, chord = (foot * (1 - w) + 0.06 - hollow * Math.sin(PI * w)) * roll0, tw = -q * 0.24 * w, si = Math.sin(-tw), co = Math.cos(tw), X = cx * co - cz * si, Z = cx * si + cz * co, along = u * chord, calm = 1 - fl;
+          const b = (chord * deep * calm * u * (1 - u) ** 1.2 * 4.4) + (fl * 0.34 + stall) * u * (Math.sin(time * (6 + va * 0.7) - u * 5 + v * 6) + 0.4 * Math.sin(time * (11 + va) - u * 12)) * (1 - 0.6 * v) * roll0;
+          o.set(lerp(T.x, H.x, w) + X * along + nx * b, lerp(T.y, H.y, w) + 0.1 + lift * u * (1 - w), lerp(T.z, H.z, w) + Z * along + nz * b); if (!free) clear(o, q, outside, gap); };
+        c.shape(at); at(1, 0, end);
+      };
+      if (two) { const in2 = big || N.wrong || F.backed ? N.angle : N.lead * Math.min(Math.abs(N.angle), Math.max(0.05, Math.abs(F.angle) - 0.05)); S.inner = S.inner === null ? in2 : damp(S.inner, in2, 7, k); // inside the front sail, never across it
+        const rel = Math.abs(s.aw.angle) * 180 / PI, wrong = N.wrong > 0; hang(cloths[inner.name], inner.T, inner.H, inner.foot, inner.hollow, 0.115, 0.5, 1, N.set, S.inner, -N.lead, wrong || rel < 20 ? 1 : 0, 0, false, wrong, clew2, 0.13); } else S.inner = null;
       if (!big) {
         const zero = s.fore === 'code0', T = zero ? SPRIT : STEM, H = zero ? MASTHEAD : HOUNDS, foot = zero ? 6.2 : JIB, hollow = zero ? 0.85 : 0.2, deep = zero ? 0.15 : 0.115, roll0 = zero ? set : 1, up = zero ? 1 : set;
-        const at = (u, v, o) => { const w = 0.03 + 0.95 * v * up, chord = (foot * (1 - w) + 0.06 - hollow * Math.sin(PI * w)) * roll0, tw = lead * 0.24 * w, si = Math.sin(-tw), co = Math.cos(tw), X = cx * co - cz * si, Z = cx * si + cz * co, along = u * chord, calm = 1 - fl;
-          const b = (chord * deep * calm * u * (1 - u) ** 1.2 * 4.4) + (fl * 0.34 + (F.stall ? 0.03 : 0)) * u * (Math.sin(time * (6 + va * 0.7) - u * 5 + v * 6) + 0.4 * Math.sin(time * (11 + va) - u * 12)) * (1 - 0.6 * v) * roll0;
-          o.set(lerp(T.x, H.x, w) + X * along + nx * b, lerp(T.y, H.y, w) + 0.1 + (zero ? 0.35 : 0.5) * u * (1 - w), lerp(T.z, H.z, w) + Z * along + nz * b); if (!F.backed) clear(o, -lead, zero); };
-        cloths[s.fore].shape(at); at(1, 0, clew);
+        hang(cloths[s.fore], T, H, foot, hollow, deep, zero ? 0.35 : 0.5, roll0, up, A, -lead, fl, F.stall ? 0.03 : 0, zero, F.backed, clew, two ? 0.2 + 0.2 * N.set : 0.2);
       } else {
         const sym = s.fore === 'sym', T = sym ? tip : SPRIT, H = MASTHEAD, W0 = sym ? 6.0 : ASYM, full = S.full, loose = 1 - full;
         const at = (u, v, o) => { // the luff curves out; the sock covers the sail from the top down

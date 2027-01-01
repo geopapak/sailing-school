@@ -1,14 +1,14 @@
 // The keelboat, its sails, ropes and crew, drawn by code. three: x starboard, y up, z aft. About 10 metres.
 import * as THREE from 'three';
-import { V, mat, between, sheetOf } from './bay.js';
+import { V, mat, between, sheetOf, weld } from './bay.js';
 import { kite } from './sim.js';
 import { PAINT, rope, sailPlan } from './sails.js';
 
 const { clamp, lerp, damp } = THREE.MathUtils, PI = Math.PI;
 const MZ = -1.1, BOOM = 2.55, E = 4.25, P = 11.9;
-const SPRIT = V(0, 1.42, -6.05), STEM = V(0, 1.45, -4.8), MASTHEAD = V(0, 14.35, MZ), HOUNDS = V(0, 13.3, MZ), POLE = 3.9;
+const SPRIT = V(0, 1.42, -6.05), STEM = V(0, 1.45, -4.8), MASTHEAD = V(0, 14.35, MZ), HOUNDS = V(0, 13.3, MZ), POLE = 3.9, STAY = V(0, 1.36, -3.2), HIGH = V(0, 9.1, MZ); // the inner stay, set up only for the staysail
 export function person(shirt, hat) { // everyone wears a lifejacket; the origin is at the hips, looking forward
-  const all = new THREE.Group(), skin = mat('#d99a6c', 0.8), suit = mat('#1d3f5a', 0.85), vest = mat('#ff6a1a', 0.75), cloth = mat(shirt, 0.85);
+  const all = new THREE.Group(), skin = mat('#d99a6c', 0.8), suit = mat('#1d3f5a', 0.8), vest = mat('#ff6a1a', 0.8), cloth = mat(shirt, 0.8); // one surface, so that weld() joins them
   const torso = new THREE.Group(); all.add(torso);
   const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.32, 4, 10), vest); chest.position.y = 0.32; chest.scale.x = 1.15;
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), skin); head.position.y = 0.79; const cap = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 7, 0, 6.2832, 0, 1.5), mat(hat, 0.8)); cap.position.y = 0.805; const peak = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.015, 0.14), cap.material); peak.position.set(0, 0.82, -0.15);
@@ -62,11 +62,12 @@ export function yacht() {
   const W = { jib: { '-1': winch(-1.13, 2.3, 1.15), 1: winch(1.13, 2.3, 1.15) }, big: { '-1': winch(-1.13, 1.62, 1), 1: winch(1.13, 1.62, 1) } };
   const handle = new THREE.Group(); handle.add(between(V(0, 0, 0), V(0, 0, 0.27), 0.018, dark), between(V(0, 0, 0.27), V(0, 0.15, 0.27), 0.022, mat('#e2502b', 0.6))); add(handle);
 
-  const plan = sailPlan({ all, rig, poleG, paint: PAINT, dims: { MZ, BOOM, E, P, roach: 0.75, head: 0.14, JIB: 3.75, ASYM: 6.5, k0: 1, SPRIT, STEM, MASTHEAD, HOUNDS, POLE, shroud: (y) => y < 5.66 ? lerp(1.38, 0.92, (y - 1.2) / 4.46) : y < 9.66 ? 0.92 : 0.92 * (13.3 - y) / 3.64 } }), { clew } = plan;
-  const tail = rope(all, 4, '#e7b325'), lazy = rope(all, 3, '#9a7a24'), guy = rope(all, 4, '#c2331e'), mainR = rope(all, 3, '#1b2a33'), lift = rope(all, 2, '#1b2a33');
+  const plan = sailPlan({ all, rig, poleG, paint: PAINT, inner: { name: 'stay', T: STAY, H: HIGH, foot: 2.2, hollow: 0.24 }, dims: { MZ, BOOM, E, P, roach: 0.75, head: 0.14, JIB: 3.75, ASYM: 6.5, k0: 1, SPRIT, STEM, MASTHEAD, HOUNDS, POLE, shroud: (y) => y < 5.66 ? lerp(1.38, 0.92, (y - 1.2) / 4.46) : y < 9.66 ? 0.92 : 0.92 * (13.3 - y) / 3.64 } }), { clew, clew2 } = plan;
+  const tail = rope(all, 4, '#e7b325'), lazy = rope(all, 3, '#9a7a24'), guy = rope(all, 4, '#c2331e'), mainR = rope(all, 3, '#1b2a33'), lift = rope(all, 2, '#1b2a33'), sheet2 = rope(all, 4, '#d9dfe2'), wire2 = between(STAY, HIGH, 0.011, metal); add(wire2);
   const vane = new THREE.Group(); vane.position.set(0, 14.75, MZ); vane.add(new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.7, 6).rotateX(-PI / 2), mat('#ffcf33', 0.6, { emissive: '#7a5a00' }))); add(vane);
   const crew = [person('#f4f7f8', '#f4f7f8'), person('#3c9a8f', '#e2502b'), person('#f2b632', '#17324a'), person('#7c93a3', '#f2b632')]; for (const c of crew) add(c.all);
   all.rotation.order = 'YXZ'; all.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); top.castShadow = false; for (const c of [plan.main, ...Object.values(plan.cloths)]) c.mesh.receiveShadow = false;
+  weld(all, [roll, wire2, ...[W.jib, W.big].flatMap((g) => [g[-1].line, g[1].line])]);
 
   // smoothed values, only for the picture
   const S = { spin: 0, line: 0, side: 0 }, a = V(0, 0, 0), yAxis = V(0, 1, 0);
@@ -82,6 +83,7 @@ export function yacht() {
       wheel.rotation.z = -s.rudder * 2.4; rud.rotation.y = s.rudder * 0.5; vane.rotation.y = -s.aw.angle; rig.rotation.y = -s.main.angle; roll.visible = s.fore !== 'jib'; roll.scale.x = roll.scale.z = 1;
       const tip = plan.pose(s, time, k), big = kite(s.fore), lead = F.lead, set = s.set;
       // ropes: sail, block, winch
+      const N = s.inner, q2 = -N.lead, free = (big || s.fore === 'code0' ? W.jib : W.big)[q2]; wire2.visible = N.want || N.set > 0; sheet2(N.set > 0.5 ? [clew2, V(q2 * 0.86, 1.5, -0.55), V(q2 * 1.06, 1.36, 0.9), free.at] : null); // the staysail goes to the winch that is not in use
       const sheetSide = -lead, wk = big || s.fore === 'code0' ? W.big : W.jib, mine = wk[sheetSide], other = wk[-sheetSide], block = V(sheetSide * (big ? 1.36 : 1.02), 1.22, big || s.fore === 'code0' ? 4.2 : 0.2);
       if (set > 0.5) { tail([clew, block, mine.at, V(sheetSide * 0.75, 1.02, mine.at.z + 0.5)]); if (big) lazy(null); else lazy([clew, V(-sheetSide * 0.9, 1.3, MZ - 0.5), other.at]); } else { tail(null); lazy(null); }
       guy(poleG.visible && set > 0.5 ? [tip, V(F.pole * 1.6, 1.2, 1.2), V(F.pole * 1.4, 1.22, 4.1), W.jib[F.pole].at] : null); lift(poleG.visible ? [V(0, 8.6, MZ), tip.clone().lerp(V(0, 2.5, MZ), 0.35)] : null);

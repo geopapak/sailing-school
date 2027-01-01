@@ -215,6 +215,25 @@ export function land(scene, high) {
 export const mat = (color, rough = 0.55, extra) => new THREE.MeshStandardMaterial({ color, roughness: rough, ...extra });
 export const between = (a, b, r, m) => { const d = b.clone().sub(a), k = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 8), m); k.position.copy(a).addScaledVector(d, 0.5); k.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); return k; };
 
+/**
+ * Joins the still pieces of a group that have the same surface, whatever their colour: a phone draws a few big pieces much faster than many small ones.
+ * A group inside it moves by itself, so it is joined on its own. keep: pieces that hide or change shape.
+ */
+export function weld(group, keep = []) {
+  const sets = new Map();
+  for (const m of group.children) {
+    if (m.isGroup) weld(m, keep); if (!m.isMesh || m.material.map || keep.includes(m)) continue;
+    const k = m.material, key = [k.roughness, k.metalness, k.side, k.emissive.getHex(), m.castShadow, m.receiveShadow].join(); sets.set(key, [...(sets.get(key) ?? []), m]);
+  }
+  for (const list of sets.values()) {
+    if (list.length < 2) continue; const pos = [], nor = [], col = [], idx = [];
+    for (const m of list) { m.updateMatrix(); const g = m.geometry.applyMatrix4(m.matrix), n = pos.length / 3, c = m.material.color, count = g.attributes.position.count;
+      for (const v of g.attributes.position.array) pos.push(v); for (const v of g.attributes.normal.array) nor.push(v); for (let i = 0; i < count; i++) col.push(c.r, c.g, c.b); if (g.index) for (const i of g.index.array) idx.push(n + i); else for (let i = 0; i < count; i++) idx.push(n + i); group.remove(m); }
+    const g = new THREE.BufferGeometry(); for (const [name, a] of [['position', pos], ['normal', nor], ['color', col]]) g.setAttribute(name, new THREE.Float32BufferAttribute(a, 3)); g.setIndex(idx);
+    const k = list[0].material.clone(); k.color.set('#ffffff'); k.vertexColors = true; const m = new THREE.Mesh(g, k); m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow; group.add(m);
+  }
+}
+
 export function sheetOf(rows, material) { // rows of equal length -> surface
   const n = rows[0].length, pos = rows.flat(2), idx = [];
   for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j; idx.push(a, a + 1, a + n, a + 1, a + n + 1, a + n); }

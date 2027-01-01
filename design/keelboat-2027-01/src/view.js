@@ -26,8 +26,8 @@ export function createView(canvas, quality, kept, B = CRUISER) {
     clear() { scene.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); o.dispose?.(); }); gl.renderLists.dispose(); return gl; },
     info: () => ({ built, pr, calls: gl.info.render.calls, tris: gl.info.render.triangles }),
     resize(W, H) { w = Math.max(1, W); h = Math.max(1, H); cam.aspect = w / h; cam.updateProjectionMatrix(); size(); },
-    /** Fewer pixels when the phone is slow. */
-    lighter() { if (pr <= 0.75) return false; pr = Math.max(0.75, pr * 0.8); size(); return true; },
+    /** Fewer pixels when the phone is slow: how many of them for each point of the screen. */
+    pixels(k) { pr = Math.max(0.75, k); size(); },
     reset(list) { for (const m of marks) scene.remove(m.k); marks = list.map(([x, y], i) => { const m = buoy(i + 1); m.k.position.set(x, 0, -y); m.x = x; m.y = y; scene.add(m.k); return m; }); wk.reset(); b.reset(); yaw = null; swing = 0; near = lee = 0; },
     turn(d) { swing = THREE.MathUtils.clamp(swing + d, -2.8, 2.8); }, release(dt) { swing *= Math.exp(-dt * 1.2); },
     render(s, mode, still, dt, panel) {
@@ -46,7 +46,8 @@ export function createView(canvas, quality, kept, B = CRUISER) {
         fov(tall ? 82 : 66); near = THREE.MathUtils.damp(near, Math.sign(s.aw.angle) || 1, 1.6, dt); eye.set(near * B.eye[0], B.eye[1], B.eye[2]).applyAxisAngle(V(0, 0, 1), -s.heel * 0.9).applyAxisAngle(V(0, 1, 0), -s.psi); cam.position.copy(P).add(eye);
         look.set(P.x + Math.sin(a) * 9, P.y + (tall ? 1.5 : 1.9), P.z - Math.cos(a) * 9); cam.up.set(0, 1, 0).applyAxisAngle(V(Math.sin(s.psi), 0, -Math.cos(s.psi)), s.heel * 0.55); cam.lookAt(look);
       } else { fov(tall ? 66 : 54); // from the leeward quarter: mainsail and front sail are both in sight
-        lee = THREE.MathUtils.damp(lee, Math.sign(s.aw.angle) || 1, 1.1, dt); const c = a + lee * THREE.MathUtils.mapLinear(THREE.MathUtils.clamp(Math.abs(s.aw.angle), 0.5, 2.4), 0.5, 2.4, 1.0, 0.42), back = B.back[tall ? 1 : 0]; cam.position.set(s.x - Math.sin(c) * back, B.up[tall ? 1 : 0], -s.y + Math.cos(c) * back); look.set(P.x + Math.sin(c) * B.ahead, tall ? B.look[1] : h < 480 ? B.look[2] : B.look[0], P.z - Math.cos(c) * B.ahead); cam.lookAt(look); }
+        const two = s.inner.set > 0.02; lee = THREE.MathUtils.damp(lee, (Math.sign(s.aw.angle) || 1) * (two ? -1 : 1), 1.1, dt); // with two sails at the bow from the windward quarter: the mainsail would hide the inner one
+        const c = a + lee * (two ? 0.95 : THREE.MathUtils.mapLinear(THREE.MathUtils.clamp(Math.abs(s.aw.angle), 0.5, 2.4), 0.5, 2.4, 1.0, 0.42)), back = B.back[tall ? 1 : 0]; cam.position.set(s.x - Math.sin(c) * back, B.up[tall ? 1 : 0], -s.y + Math.cos(c) * back); look.set(P.x + Math.sin(c) * B.ahead, tall ? B.look[1] : h < 480 ? B.look[2] : B.look[0], P.z - Math.cos(c) * B.ahead); cam.lookAt(look); }
       reach(size1); sun.target.position.set(P.x, P.y + 6.6 * span * B.k, P.z); sun.position.copy(SUN).multiplyScalar(60).add(sun.target.position); b.glow(eye.copy(cam.position).sub(P));
       u.uSh.value = sun.shadow.map?.depthTexture ?? null; u.uShM.value = sun.shadow.matrix; u.uShOn.value = u.uSh.value ? 1 : 0;
       if (built) gl.render(scene, cam);

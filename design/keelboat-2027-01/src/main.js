@@ -7,11 +7,11 @@ import { createView } from './view.js';
  * home: back to the choice of boat, or nothing. The listeners and timers come from outside, so that they can all be stopped.
  */
 export function launch({ boat = 'cruiser', words, rig, sound, home, addEventListener = window.addEventListener.bind(window), requestAnimationFrame = window.requestAnimationFrame.bind(window), setTimeout = window.setTimeout.bind(window) }) {
-const { ORDER, NAME, BRIEF, SAIL, WHEN, STATION, SAY, SHOW, END, NOTE, GOAL, UI } = words, { MISSIONS, SAILS, hand } = BOATS[boat];
+const { ORDER, NAME, BRIEF, SAIL, WHEN, TWO, STATION, SAY, SHOW, END, NOTE, GOAL, UI } = words, { MISSIONS, SAILS, INNER, hand, zone } = BOATS[boat];
 const lineFor = (n, a) => lineOf(n, a, boat), mainFor = (a, h) => mainOf(a, h, boat), sailFor = (a, k) => sailOf(a, k, boat);
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)], D = 180 / Math.PI;
 const calm = matchMedia('(prefers-reduced-motion:reduce)'), canvas = $('#sea'), noise = sound;
-const O = { mission: 'tack', wind: 10, hints: true, buttons: false, sound: false, quality: 'mid' };
+const O = { mission: 'tack', wind: 10, hints: true, steady: true, buttons: false, sound: false, quality: 'mid' };
 const I = { rudder: 0, sheet: 0.4, line: 'sheet', left: false, right: false, pull: false, ease: false, crank: false, out: false, in: false, turned: 0, acts: [] };
 let view, s, old, rest = 0, last = 0, state = 'menu', cam = 'chase', helm = false, station = 'winch', track = [], hint = '', hintAt = 0, sticky = 0, frames = [], fps = 0, slowFor = 0, seed = 1, dragging = false, note = 0, arm = 0, was = 0, lastSlip = 0;
 // helm: the player has the wheel; station: the sheet in the player's other hand, 'winch', 'main' or ''
@@ -20,7 +20,7 @@ const CAMS = ['chase', 'deck', 'top'], CAM = { chase: 'Από πίσω', deck: '
 
 // ---------- panels ----------
 function panel(html) { const p = $('#panel'); p.innerHTML = `<div class="card">${html}</div>`; p.hidden = false; p.scrollTop = 0; $('#hud').hidden = true; sails(false); const h = p.querySelector('h1'); h.tabIndex = -1; if (navigator.userActivation?.hasBeenActive ?? true) h.focus({ preventScroll: true }); }
-const assists = [['hints', 'Συμβουλές και κίτρινα σημάδια'], ['buttons', hand ? 'Κουμπιά αντί για σύρσιμο' : 'Κράτημα αντί για κύκλους και σύρσιμο'], ['sound', 'Ήχος ανέμου και νερού']];
+const assists = [['hints', 'Συμβουλές και κίτρινα σημάδια'], ['steady', UI.steady], ['buttons', hand ? 'Κουμπιά αντί για σύρσιμο' : 'Κράτημα αντί για κύκλους και σύρσιμο'], ['sound', 'Ήχος ανέμου και νερού']];
 const options = () => `<div class="opts">${assists.map(([id, t]) => `<label><input type="checkbox" data-o="${id}" ${O[id] ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
 const wire = () => { for (const c of $$('[data-o]')) c.onchange = () => { O[c.dataset.o] = c.checked; sync(); }; };
 function menu() {
@@ -37,7 +37,7 @@ function brief(m) {
   const touch = matchMedia('(pointer:coarse)').matches, st = MISSIONS[m].station, how = {
     winch: hand ? [['Μετά τον ελιγμό', 'πατάτε «Άσε!» και φεύγει η παλιά σκότα'], ['Σκότα', touch ? 'σύρσιμο κάτω τραβά, πάνω λασκάρει' : '↓ τραβά, ↑ λασκάρει'], ['Πορεία', 'εντολές στον τιμονιέρη: Όρτσα, Πόδισε, Τακ, Πόντζα']] : [['Βίντζι', 'βόλτες με «+ Βόλτα», «Τράβα» όσο είναι ελαφριά, μετά μανέλα'], ['Μανέλα', O.buttons ? 'κρατήστε πατημένο το τύμπανο' : touch ? 'κύκλοι με τον αντίχειρα πάνω στο τύμπανο' : 'κύκλοι με το ποντίκι πάνω στο τύμπανο, ή κρατήστε K'], ['Πορεία', 'εντολές στον τιμονιέρη: Όρτσα, Πόδισε, Τακ, Πόντζα']],
     main: [['Σκότα μαΐστρας', touch ? 'σύρσιμο πάνω λασκάρει, κάτω μαζεύει' : '↑ λασκάρει, ↓ μαζεύει'], ['Μούδες', '«+ Μούδα» και «− Μούδα»']],
-    helm: [[STATION.helm, touch ? 'σύρσιμο αριστερά ή δεξιά' : '← →'], ['Πανί', 'κουμπί «Πανιά» πάνω δεξιά']] }[st].concat([['Και τα δύο μαζί', `πατήστε «${STATION.helm}» και μία σκότα. Ξανά στο ίδιο κουμπί, και το αφήνετε στο πλήρωμα`]]);
+    helm: [[STATION.helm, (touch ? 'σύρσιμο αριστερά ή δεξιά' : '← →') + (O.steady ? '. Όταν αφήνετε, το σκάφος κρατά τη γωνία' : '')], ['Πανί', 'κουμπί «Πανιά» πάνω δεξιά']] }[st].concat([['Και τα δύο μαζί', `πατήστε «${STATION.helm}» και μία σκότα. Ξανά στο ίδιο κουμπί, και το αφήνετε στο πλήρωμα`]]);
   panel(`<h1>${NAME[m]}</h1><p class="lead">${BRIEF[m]}</p><ul class="how">${how.map(([a, b]) => `<li><b>${a}:</b> ${b}</li>`).join('')}</ul><div class="row"><button class="btn" id="go">Ξεκίνα</button><button class="btn alt" id="show">Δείξε μου</button><button class="btn alt" id="back">Πίσω</button></div>`);
   $('#go').onclick = () => begin(m); $('#show').onclick = () => begin(m, true); $('#back').onclick = menu;
 }
@@ -84,11 +84,12 @@ function map(c) {
   x.setLineDash([]); x.font = 'bold 17px system-ui,sans-serif'; x.textAlign = 'center'; marks.forEach((m, i) => { const [a, b] = px(m); x.fillStyle = '#ff5a12'; x.beginPath(); x.arc(a, b, 13, 0, 7); x.fill(); x.fillStyle = '#17262f'; x.fillText(i + 1, a, b + 6); });
   const [a, b] = px(track[0]); x.fillStyle = '#17262f'; x.beginPath(); x.arc(a, b, 7, 0, 7); x.fill(); x.strokeStyle = '#17262f'; x.lineWidth = 4; x.beginPath(); x.moveTo(605, 18); x.lineTo(605, 62); x.moveTo(594, 50); x.lineTo(605, 63); x.lineTo(616, 50); x.stroke();
 }
-/** The sail locker: one front sail at a time, and the reefs. */
+/** The sail locker: a front sail, a second one with it if the player wants, and the reefs. */
 function sails(open) {
   const p = $('#sails'); p.hidden = !open; $('#sailb').setAttribute('aria-expanded', open); if (!open) return;
-  p.innerHTML = `<h2>Πανί μπροστά</h2>${Object.keys(SAIL).map((n) => `<button data-set="${n}" aria-pressed="${s.want === n}"><b>${SAIL[n]}</b><span>${WHEN[n]}</span></button>`).join('')}${hand ? '' : '<h2>Μαΐστρα</h2>'}<div class="reefs">${hand ? '' : ['Ολόκληρη', '1 μούδα', '2 μούδες'].map((t, i) => `<button data-reef="${i}" aria-pressed="${s.main.want === i}">${t}</button>`).join('')}</div>`;
-  for (const b of $$('[data-set]')) b.onclick = () => { touch(); I.acts.push('set:' + b.dataset.set); if (s.want !== b.dataset.set) say(SAY.down, 2); sails(false); $('#sailb').focus(); };
+  p.innerHTML = `<h2>Πανί μπροστά</h2>${Object.keys(SAIL).map((n) => `<button data-set="${n}" aria-pressed="${s.want === n && !(INNER.same && n !== 'jib' && s.inner.want)}"><b>${SAIL[n]}</b><span>${WHEN[n]}</span></button>`).join('')}<h2>${TWO.title}</h2><button id="two" aria-pressed="${s.inner.want && INNER.with.includes(s.want)}"><b>${TWO.name}</b><span>${TWO.when}</span></button>${hand ? '' : '<h2>Μαΐστρα</h2>'}<div class="reefs">${hand ? '' : ['Ολόκληρη', '1 μούδα', '2 μούδες'].map((t, i) => `<button data-reef="${i}" aria-pressed="${s.main.want === i}">${t}</button>`).join('')}</div>`;
+  for (const b of $$('[data-set]')) b.onclick = () => { touch(); const n = b.dataset.set; I.acts.push('set:' + n); if (INNER.same && n !== 'jib') I.acts.unshift('inner-'); if (s.want !== n) say(SAY.down, 2); sails(false); $('#sailb').focus(); };
+  $('#two').onclick = () => { touch(); const on = INNER.same ? !(s.inner.want && s.want !== 'jib') : !s.inner.want; I.acts.push(on ? 'inner+' : 'inner-'); if (on && !INNER.with.includes(s.want)) I.acts.push('set:' + INNER.with[0]); say(on ? SAY.innerUp : SAY.innerDown, 3); sails(false); $('#sailb').focus(); };
   for (const b of $$('[data-reef]')) b.onclick = () => { touch(); const d = b.dataset.reef - s.main.want; for (let i = 0; i < Math.abs(d); i++) I.acts.push(d > 0 ? 'reef+' : 'reef-'); if (d) say(SAY.reefing, 3); sails(false); $('#sailb').focus(); };
   p.querySelector('button').focus({ preventScroll: true });
 }
@@ -104,23 +105,24 @@ function advise() {
   if (auto) { narrate(); return; }
   const now = performance.now(), F = s.front, awa = Math.abs(s.aw.angle) * D, twa = Math.abs(s.twa) * D, heel = Math.abs(s.heel) * D, big = kite(s.fore);
   for (const e of s.events) {
-    if (e === 'broach' || e === 'slam') say(SAY[e], 5); else if (['gustOk', 'gustMiss', 'clean', 'pole', 'back', 'mark'].includes(e)) say(SAY[e], 2.8); else if (e === 'trimmed') say(SAY.trimmed2, 2); else if (e === 'hoist') say(big ? SAY.sock : SAY.hoist, 2.5); else if (e === 'reefed') say(SAY.reefed, 3.5); else if (e === 'released' && hand) I.sheet = 1;
+    if (e === 'broach' || e === 'slam') say(SAY[e], 5); else if (['gustOk', 'gustMiss', 'clean', 'pole', 'back', 'mark'].includes(e)) say(SAY[e], 2.8); else if (e === 'trimmed') say(SAY.trimmed2, 2); else if (e === 'hoist') say(big ? (INNER.same && s.inner.set > 0 ? SAY.sockTwo : SAY.sock) : s.set === 1 ? SAY.set : SAY.hoist, 2.5); else if (e === 'reefed') say(SAY.reefed, 3.5); else if (e === 'released' && hand) I.sheet = 1;
     else if (e === 'slip' && now - lastSlip > 2500 && s.t > 1 && F.turns > 0) { lastSlip = now; say(SAY.slip, 1.6); } else if (e === 'skid') say(SAY.skid, 1.6); else if (e === 'heavy') say(SAY.heavy, 1.2);
   }
+  const N = s.inner, two = N.set < 1 || s.set < 1 ? '' : N.gain > 12 ? SAY.innerGood : N.gain < -12 ? (s.tws0 / KN < 8 ? SAY.innerLight : SAY.innerDeep) : ''; if (O.hints && two && (old.inner.set < 1 || old.set < 1)) say(two, 5); // what the second sail gives, as soon as it is up
   if (now < sticky) return;
-  const fits = s.set === 1 && !s.pending, k = s.tws0 / KN, line = station === 'winch' ? winchWords(F, awa, twa) : station === 'main' ? mainWords(awa, heel) : '', fix = helm && !CALM.has(line) ? line : ''; let m = ''; // with both in hand, a sheet that needs work comes first
+  const fits = s.set === 1 && !s.pending, k = s.tws0 / KN, line = station === 'winch' ? winchWords(F, awa, twa) : station === 'main' ? mainWords(awa, heel) : '', fix = !CALM.has(line) ? line : ''; let m = ''; // with both in hand, a sheet that needs work comes first
   if (s.out) m = SAY.out; else if (s.broach) m = SAY.broach; else if (!O.hints) m = '';
   else if (F.poleT) m = SAY.poling;
   else if (heel > 26) m = big ? SAY.heelKite : station === 'main' ? SAY.heelMain : !hand && s.main.want < 2 ? (s.main.want ? SAY.reef2 : SAY.heel) : SAY.heel;
-  else if (s.main.left) m = SAY.reefing; else if (s.mission === 'plane' && s.want === 'asym' && s.set === 1 && helm && !fix) m = s.u / KN > BOATS[boat].plane ? SAY.planing : twa > 123 ? SAY.lower : twa < 107 || heel > 21 ? SAY.higher : SAY.catching;
+  else if (s.main.left) m = SAY.reefing; else if (s.mission === 'plane' && s.want === 'asym' && s.set === 1 && !fix) m = s.u / KN > BOATS[boat].plane ? (twa > zone[0] && twa < zone[1] ? SAY.planing : SAY.lucky) : twa > zone[1] ? SAY.lower : twa < zone[0] || heel > 21 ? SAY.higher : SAY.catching;
   else if (s.mission === 'light' && s.want === 'jib' && s.t > 6) m = SAY.useLight; else if ((s.mission === 'asym' || s.mission === 'plane') && s.want !== 'asym') m = SAY.useAsym; else if (s.mission === 'sym' && s.want !== 'sym') m = SAY.useSym;
   else if (s.mission === 'reef' && k > 14.5 && s.main.want === 0) m = SAY.reefNow; else if (fits && k > SAILS[s.fore].limit * 1.15) m = SAY.strong;
   else if (fits && s.fore !== 'jib' && awa < SAILS[s.fore].from[1] && F.power < 0.4) m = SAY.tooHigh[s.fore]; else if (fits && s.mission === 'broach' && gustNear() && Math.abs(s.course) < 135) m = helm ? SAY.gustTurn : SAY.gustKite;
-  else if (!helm) m = line; else if (fix) m = fix;
+  else if (fix) m = fix; else if (two && two !== SAY.innerGood) m = two; else if (!helm) m = line;
   else {
     const best = sailFor(twa, k), turning = Math.abs(s.r) > 0.06 && (twa < 60 || twa > 140);
     m = turning ? '' : twa < 36 ? SAY.noGo : fits && s.mission === 'tack' && twa < 62 && s.u > 1.5 ? SAY.tackTurn : fits && s.mission === 'asym' && s.fore === 'asym' && twa > 110 ? (station === 'main' ? SAY.gybeMain : SAY.gybeTurn)
-      : fits && s.mission === 'sym' && s.fore === 'sym' && twa < 147 ? SAY.deeper : s.mission === 'broach' && !s.passing && twa > 128 ? SAY.upTurn : fits && best !== s.want && s.mission !== 'free' ? SAY.fits(SAIL[best]) : fits && awa > SAILS[s.fore].hide[1] ? SAY.covered : gustNear() ? SAY.gust : SAY.good; }
+      : fits && s.mission === 'sym' && s.fore === 'sym' && twa < 147 ? SAY.deeper : s.mission === 'broach' && !s.passing && twa > 128 ? SAY.upTurn : fits && best !== s.want && s.mission !== 'free' ? SAY.fits(SAIL[best]) : fits && awa > SAILS[s.fore].hide[1] ? SAY.covered : gustNear() ? SAY.gust : two || SAY.good; }
   if (m !== hint && now - hintAt > 900) say(m);
 }
 const CALM = new Set(['', SAY.trimmed, SAY.mainOk, SAY.guyOk, SAY.tackGo, SAY.gybeGo, SAY.deeper, SAY.up, SAY.covered]); // nothing to do with this sheet now
@@ -182,7 +184,7 @@ addEventListener('keyup', (e) => { if (KEYS[e.key]) I[KEYS[e.key]] = false; if (
 addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('blur', () => { if (state === 'play') pause(); });
 
 // ---------- instruments ----------
-const el = { main: $('#dboat'), fore: $('#dfore'), tw: $('#dtw'), aw: $('#daw'), sp: $('#sp'), wd: $('#wd'), he: $('#he'), hb: $('#hb'), ang: $('#awline'), knob: $('#knob'), sk: $('#sk'), ideal: $('#ideal'), goal: $('#goal'), bar: $('#bar'), gt: $('#gt'), lk: $('#lk'), li: $('#li'), load: $('#load'), wraps: $('#wraps'), arm: $('#arm'), tn: $('#tn'), ease: $('#ease'), pull: $('#pull'), lines: $('#lines') };
+const el = { main: $('#dboat'), fore: $('#dfore'), tw: $('#dtw'), aw: $('#daw'), sp: $('#sp'), wd: $('#wd'), he: $('#he'), hb: $('#hb'), ang: $('#awline'), knob: $('#knob'), sk: $('#sk'), ideal: $('#ideal'), goal: $('#goal'), bar: $('#bar'), gt: $('#gt'), lk: $('#lk'), li: $('#li'), load: $('#load'), wraps: $('#wraps'), arm: $('#arm'), tn: $('#tn'), ease: $('#ease'), pull: $('#pull'), lines: $('#lines'), strip: $('#strip'), sweet: $('#sweet'), pin: $('#pin') };
 const nf = new Intl.NumberFormat('el', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); let lineWas = 0;
 function instruments() {
   const F = s.front, awa = Math.abs(s.aw.angle) * D, guy = I.line === 'guy' && s.fore === 'sym', val = guy ? 1 - F.guy : F.line, to = guy ? 1 - guyFor(awa) : lineFor(s.fore, awa), rot = (e, a) => e.setAttribute('transform', `rotate(${a.toFixed(1)})`);
@@ -190,6 +192,8 @@ function instruments() {
   el.knob.style.transform = `translateX(${(I.rudder * 90).toFixed(1)}%)`; el.sk.style.bottom = `calc(${I.sheet * 100}% - ${I.sheet * 44}px)`; const front = hand && station === 'winch', mi = front ? to : mainFor(awa, Math.abs(s.heel) * D); el.ideal.hidden = el.li.hidden = !O.hints; el.ideal.style.bottom = `calc(${mi * 100}% - ${mi * 44 - 19}px)`;
   el.lk.style.bottom = val * 100 + '%'; el.li.style.bottom = to * 100 + '%';
   if (auto || O.buttons || I.crank) { const came = lineWas - val; if (came > 0 && came < 0.05 && F.turns > 2) arm += came * 180; } lineWas = val; rot(el.arm, arm * D % 360); el.arm.setAttribute('opacity', F.turns > 2 || guy ? 1 : 0.3);
+  // the strip for planing: where the wind angle is and where the boat lifts. It moves the way the boat turns.
+  const strip = s.mission === 'plane' && O.hints; el.strip.hidden = !strip; if (strip) { const a = Math.abs(s.twa) * D, left = s.twa < 0, pos = (x) => { const p = clamp((x - 85) / 70, 0.02, 0.98); return left ? p : 1 - p; }; el.strip.dataset.flip = left ? '' : 1; el.pin.style.left = pos(a) * 100 + '%'; const [p, q] = zone.map(pos); el.sweet.style.left = Math.min(p, q) * 100 + '%'; el.sweet.style.width = Math.abs(p - q) * 100 + '%'; el.pin.dataset.in = a > zone[0] && a < zone[1] ? 1 : ''; }
   if ((note = (note + 1) % 6)) return;
   noise.set(s.aw.speed, s.u); const heel = Math.round(Math.abs(s.heel) * D), m = MISSIONS[s.mission], mark = m.marks[s.next], twa = Math.abs(s.twa) * D;
   el.sp.textContent = nf.format(Math.max(0, s.u / KN)); el.wd.textContent = Math.round(s.wind.speed / KN); el.ang.textContent = Math.round(twa) + '°'; el.he.textContent = heel + '°'; $('#heel').dataset.hot = heel > 25 ? 1 : '';
@@ -211,13 +215,24 @@ function tick() {
   else if (auto) { const q = pilot(s, auto.p), w = station === 'winch' ? hands(s, auto.h) : null; auto = { p: q.p, h: w?.h }; s = { ...s, course: q.course }; input = { ...w?.input, acts: [...q.acts, ...(w?.input.acts ?? [])] }; I.sheet = hand && station === 'winch' ? s.front.line : s.main.sheet; I.rudder = s.rudder; }
   else {
     const most = 11 * TICK, c = I.crank ? 7.5 * TICK : Math.min(most, I.turned); I.turned = Math.min(I.turned - (I.crank ? 0 : c), 0.5);
-    input = { helm: helm ? 'me' : 'crew', front: station === 'winch' ? 'me' : 'crew', main: station === 'main' ? 'me' : 'crew', rudder: I.rudder, mainSheet: I.sheet, sheetTo: I.sheet, line: I.line, crewGuy: I.line !== 'guy', pull: I.pull, ease: I.ease, crank: c, acts: I.acts }; I.acts = [];
+    input = { helm: helm ? 'me' : 'crew', assist: O.steady, steady: O.steady && !tiller.dataset.on && !I.left && !I.right, front: station === 'winch' ? 'me' : 'crew', main: station === 'main' ? 'me' : 'crew', rudder: I.rudder, mainSheet: I.sheet, sheetTo: I.sheet, line: I.line, crewGuy: I.line !== 'guy', pull: I.pull, ease: I.ease, crank: c, acts: I.acts }; I.acts = [];
   }
   old = s; s = step(s, input); if (hand && s.events.includes('hoist') && station === 'winch') { I.sheet = s.front.line; }
 }
+/**
+ * Fewer pixels help only when the graphics are slow. A phone that saves battery gives 30 frames whatever we draw (WebKit bug 215745), and there is no way to ask it:
+ * so one short try with half the detail. No faster: it is the limit of the device, and the picture stays sharp.
+ */
+let trial = null, capped = 0, able = false;
+function pace() {
+  const pr = view.info().pr; if (fps > 50) able = false; if (capped && fps > capped * 1.25) capped = 0;
+  if (trial) { const won = fps > trial.fps * 1.15; able = won; capped = won ? 0 : trial.fps; view.pixels(won ? trial.pr * 0.8 : trial.pr); trial = null; slowFor = 0; return; }
+  slowFor = fps < 38 && !capped ? slowFor + 1 : 0; if (slowFor < 2 || pr <= 0.75) return; slowFor = 0;
+  if (able) view.pixels(pr * 0.8); else { trial = { fps, pr }; view.pixels(pr * 0.5); }
+}
 function frame(now) {
   if (state === 'gone') return; requestAnimationFrame(frame); const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now; if (!view) return;
-  frames.push(dt); if (frames.length >= 45) { fps = frames.length / frames.reduce((a, b) => a + b); frames = []; slowFor = fps < 38 ? slowFor + 1 : 0; if (slowFor > 1) { view.lighter(); slowFor = 0; } $('#fps').textContent = `${Math.round(fps)} καρέ · ×${view.info().pr.toFixed(2)}`; }
+  frames.push(dt); if (frames.length >= 45) { fps = frames.length / frames.reduce((a, b) => a + b); frames = []; pace(); $('#fps').textContent = `${Math.round(fps)} καρέ${capped ? ', όριο συσκευής' : ''} · ×${view.info().pr.toFixed(2)}`; }
   if (state === 'play' || state === 'menu') {
     const key = (I.right ? 1 : 0) - (I.left ? 1 : 0); if (!auto) { if (key) I.rudder += (key - I.rudder) * Math.min(1, dt * 4); else if (!tiller.dataset.on) I.rudder *= Math.exp(-dt * 7); I.sheet = clamp(I.sheet + ((I.out ? 1 : 0) - (I.in ? 1 : 0)) * dt * 0.4, 0, 1); }
     rest += dt; while (rest >= TICK) { tick(); rest -= TICK; if (state === 'play') { const p = track[track.length - 1]; if (Math.hypot(p[0] - s.x, p[1] - s.y) > 2.5) track.push([s.x, s.y, Math.abs(s.heel) * D]); advise(); if (s.done) { instruments(); finish('done'); break; } } }
@@ -236,10 +251,10 @@ new ResizeObserver(() => { view?.resize(canvas.clientWidth, canvas.clientHeight)
 let waiting = 0; // a device short of memory takes the graphics away; usually it gives them back by itself
 canvas.addEventListener('webglcontextlost', () => { if (state === 'play') pause(); clearTimeout(waiting); waiting = setTimeout(() => { state = 'lost'; panel('<h1>Τα γραφικά σταμάτησαν</h1><p>Η συσκευή έκλεισε το 3D, συνήθως επειδή πιέστηκε. Ανοίξτε το ξανά με ελαφριά γραφικά.</p><div class="row"><button class="btn" id="again">Άνοιγμα ξανά</button></div>'); $('#again').onclick = () => { location.hash = 'low'; location.reload(); }; }, 4000); });
 canvas.addEventListener('webglcontextrestored', () => { clearTimeout(waiting); if (state === 'lost') menu(); });
-$('#rQ').onchange = (e) => { if (state === 'lost') return; if (state === 'play') pause(); O.quality = e.target.value; const gl = view?.clear(); view = null; if (mount(gl)) { view.reset(MISSIONS[s.mission].marks); frames = []; slowFor = 0; } };
+$('#rQ').onchange = (e) => { if (state === 'lost') return; if (state === 'play') pause(); O.quality = e.target.value; const gl = view?.clear(); view = null; if (mount(gl)) { view.reset(MISSIONS[s.mission].marks); frames = []; slowFor = capped = 0; trial = null; able = false; } };
 const q = new URLSearchParams(location.search), level = q.get('q') ?? location.hash.slice(1); O.quality = ['low', 'mid', 'high'].includes(level) ? level : 'mid'; $('#rQ').value = O.quality;
 if (hand) $('#stage').dataset.hand = 1; if (UI.canvas) canvas.setAttribute('aria-label', UI.canvas);
 if (mount()) { menu(); requestAnimationFrame((t) => { last = t; frame(t); }); }
-window.__sim = { get auto() { return auto; }, get s() { return s; }, set: (p) => { s = old = { ...s, ...p }; }, I, O, begin, take, hold, flip, tick, info: () => ({ ...view.info(), fps }), get state() { return state; }, get station() { return station || 'helm'; }, get helm() { return helm; }, set cam(c) { cam = c; sync(); } };
+window.__sim = { get auto() { return auto; }, get s() { return s; }, set: (p) => { s = old = { ...s, ...p }; }, I, O, begin, take, hold, flip, tick, info: () => ({ ...view.info(), fps, capped }), pace: (f) => { fps = f; pace(); }, get state() { return state; }, get station() { return station || 'helm'; }, get helm() { return helm; }, set cam(c) { cam = c; sync(); } };
 return { /** Everything off, and the graphics memory back to the device. */ stop() { noise.play(false); state = 'gone'; box.disconnect(); const gl = view?.clear(); view = null; gl?.dispose(); gl?.forceContextLoss(); } };
 }

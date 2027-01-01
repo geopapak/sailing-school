@@ -12,10 +12,12 @@ const SAILS = {
   jib: { area: 8.4, arm: 3.7, fore: 1.15, cl: 1.62, opt: 14.5, cdm: 1.05, min: 10, max: 60, from: [12, 21], hide: [115, 155, 0.3], secs: 3, limit: 99, best: [0, 80] },
   asym: { area: 40, arm: 4.9, fore: 0.75, cl: 1.22, opt: 27, cdm: 1.15, min: 20, max: 98, from: [44, 62], hide: [140, 174, 0.42], secs: 5, limit: 21, best: [95, 155] },
 };
+const INNER = { ...SAILS.jib, hide: [80, 135, 0.15], steal: [0.075, 0.13], light: 0.1, secs: 3, with: ['asym'], same: true }; // the jib left up inside the kite (coach)
 export const MISSIONS = {
   tack: { wind: 10, start: 45, sail: 'jib', goal: 3, marks: [], station: 'winch' },
   asym: { wind: 10, start: 120, sail: 'jib', goal: 2, marks: [], station: 'winch' },
   plane: { wind: 12, start: 135, sail: 'jib', goal: 30, marks: [], station: 'helm' },
   free: { wind: 10, start: 70, sail: 'jib', goal: 0, marks: [], station: 'helm' },
 };
-export const FAST = BOATS.fast = { B, MAIN, SAILS, MISSIONS, hand: true, ease: 10, up: 38, deep: 138, resist, plane: 9, hot: [116, 128], sailFor: (twa, kn) => twa < 92 || kn > 22 ? 'jib' : 'asym' };
+/** zone: true wind angles where it planes in the wind of that mission (12 knots), measured with the angle the boat really has and not the course asked from the crew. */
+export const FAST = BOATS.fast = { B, MAIN, SAILS, INNER, MISSIONS, hand: true, ease: 10, up: 38, deep: 138, resist, plane: 9, hot: [116, 128], zone: [102, 122], sailFor: (twa, kn) => twa < 92 || kn > 22 ? 'jib' : 'asym' };
