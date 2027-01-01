@@ -13,7 +13,8 @@ const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelect
 const calm = matchMedia('(prefers-reduced-motion:reduce)'), canvas = $('#sea'), noise = sound;
 const O = { mission: 'tack', wind: 10, hints: true, buttons: false, sound: false, quality: 'mid' };
 const I = { rudder: 0, sheet: 0.4, line: 'sheet', left: false, right: false, pull: false, ease: false, crank: false, out: false, in: false, turned: 0, acts: [] };
-let view, s, old, rest = 0, last = 0, state = 'menu', cam = 'chase', station = 'winch', track = [], hint = '', hintAt = 0, sticky = 0, frames = [], fps = 0, slowFor = 0, seed = 1, dragging = false, note = 0, arm = 0, was = 0, lastSlip = 0;
+let view, s, old, rest = 0, last = 0, state = 'menu', cam = 'chase', helm = false, station = 'winch', track = [], hint = '', hintAt = 0, sticky = 0, frames = [], fps = 0, slowFor = 0, seed = 1, dragging = false, note = 0, arm = 0, was = 0, lastSlip = 0;
+// helm: the player has the wheel; station: the sheet in the player's other hand, 'winch', 'main' or ''
 let auto = null; // the memory of the crew that sails «Δείξε μου», otherwise null
 const CAMS = ['chase', 'deck', 'top'], CAM = { chase: 'Από πίσω', deck: 'Κόκπιτ', top: 'Από ψηλά' };
 
@@ -36,24 +37,32 @@ function brief(m) {
   const touch = matchMedia('(pointer:coarse)').matches, st = MISSIONS[m].station, how = {
     winch: hand ? [['Μετά τον ελιγμό', 'πατάτε «Άσε!» και φεύγει η παλιά σκότα'], ['Σκότα', touch ? 'σύρσιμο κάτω τραβά, πάνω λασκάρει' : '↓ τραβά, ↑ λασκάρει'], ['Πορεία', 'εντολές στον τιμονιέρη: Όρτσα, Πόδισε, Τακ, Πόντζα']] : [['Βίντζι', 'βόλτες με «+ Βόλτα», «Τράβα» όσο είναι ελαφριά, μετά μανέλα'], ['Μανέλα', O.buttons ? 'κρατήστε πατημένο το τύμπανο' : touch ? 'κύκλοι με τον αντίχειρα πάνω στο τύμπανο' : 'κύκλοι με το ποντίκι πάνω στο τύμπανο, ή κρατήστε K'], ['Πορεία', 'εντολές στον τιμονιέρη: Όρτσα, Πόδισε, Τακ, Πόντζα']],
     main: [['Σκότα μαΐστρας', touch ? 'σύρσιμο πάνω λασκάρει, κάτω μαζεύει' : '↑ λασκάρει, ↓ μαζεύει'], ['Μούδες', '«+ Μούδα» και «− Μούδα»']],
-    helm: [[STATION.helm, touch ? 'σύρσιμο αριστερά ή δεξιά' : '← →'], ['Πανί', 'κουμπί «Πανιά» πάνω δεξιά']] }[st];
+    helm: [[STATION.helm, touch ? 'σύρσιμο αριστερά ή δεξιά' : '← →'], ['Πανί', 'κουμπί «Πανιά» πάνω δεξιά']] }[st].concat([['Και τα δύο μαζί', `πατήστε «${STATION.helm}» και μία σκότα. Ξανά στο ίδιο κουμπί, και το αφήνετε στο πλήρωμα`]]);
   panel(`<h1>${NAME[m]}</h1><p class="lead">${BRIEF[m]}</p><ul class="how">${how.map(([a, b]) => `<li><b>${a}:</b> ${b}</li>`).join('')}</ul><div class="row"><button class="btn" id="go">Ξεκίνα</button><button class="btn alt" id="show">Δείξε μου</button><button class="btn alt" id="back">Πίσω</button></div>`);
   $('#go').onclick = () => begin(m); $('#show').onclick = () => begin(m, true); $('#back').onclick = menu;
 }
 function fresh(mission, wind) { s = old = create({ boat, mission, wind, seed }); rest = 0; track = [[s.x, s.y, 0]]; view?.reset(MISSIONS[mission].marks); }
 function begin(m, show = false) {
   O.mission = m; seed = show ? 1 : (Date.now() & 0xffff) + 1; fresh(m, m === 'free' ? O.wind : undefined); auto = show ? {} : null; cam = 'chase'; hint = ''; sticky = note = 0; I.line = 'sheet'; letGo(); take(MISSIONS[m].station, true);
-  sail(); say(show ? SHOW.start : SAY.start, 3.5);
+  sail(); say(show ? SHOW.start : m === 'free' ? SAY.both : SAY.start, 3.5);
 }
 function sail() { state = 'play'; $('#panel').hidden = true; $('#hud').hidden = false; sync(); place(); noise.play(O.sound); canvas.focus({ preventScroll: true }); }
-/** The player takes one place; the crew does the rest. */
-function take(st, quiet) {
+/** What is in the player's hands: the wheel, one sheet, or both. The crew does the rest. */
+function hold(wheel, line, quiet) {
   const mine = auto && !quiet; if (mine) { auto = null; s = { ...s, course: -s.twa * D, via: 'bow' }; }
-  if (station === 'helm' && st !== 'helm' && !quiet) I.acts.push('keep');
-  station = st; I.rudder = 0; I.sheet = hand && st === 'winch' ? s.front.line : s.main.sheet; I.acts = I.acts.filter((a) => a === 'keep'); hint = ''; sync(); if (!quiet) say(mine ? SAY.yours : `Θέση: ${st === 'winch' ? place2() : STATION[st]}.`, 1.6);
+  if (helm && !wheel && !quiet) I.acts.push('keep');
+  if (quiet || mine || line !== station) I.sheet = hand && line === 'winch' ? s.front.line : s.main.sheet; if (!wheel || !helm) I.rudder = 0; // what the other hand does goes on
+  helm = wheel; station = line; I.acts = I.acts.filter((a) => a === 'keep'); hint = ''; sync(); if (quiet) return;
+  const held = [wheel && STATION.helm, line && (line === 'winch' ? place2() : STATION[line])].filter(Boolean).join(' + '); say(mine ? SAY.yours : `Στα χέρια σας: ${held}.`, 1.8);
+}
+/** One thing only. */
+const take = (st, quiet) => hold(st === 'helm', st === 'helm' ? '' : st, quiet);
+/** The three buttons: the wheel goes with either sheet, and a second press gives it back to the crew. Something always stays with the player. */
+function press(st) {
+  if (auto) take(st); else if (st === 'helm') { if (helm && !station) say(SAY.last, 2.5); else hold(!helm, station); } else if (st !== station) hold(helm, st); else if (helm) hold(true, ''); else say(SAY.last, 2.5);
 }
 const place2 = () => hand && kite(s.fore) ? 'Μπαλόνι' : STATION.winch;
-function touch() { if (auto && state === 'play') take(station); }
+function touch() { if (auto && state === 'play') hold(helm, station); }
 function pause() {
   if (state !== 'play') return; state = 'pause'; letGo(); noise.play(false);
   panel(`<h1>Παύση</h1>${options()}<div class="row"><button class="btn" id="go">Συνέχεια</button>${auto ? '<button class="btn alt" id="mine">Παίζω εγώ</button>' : s.mission === 'free' ? '' : '<button class="btn alt" id="show">Δείξε μου</button>'}<button class="btn alt" id="again">Από την αρχή</button><button class="btn alt" id="stop">Τέλος</button></div>`);
@@ -99,18 +108,23 @@ function advise() {
     else if (e === 'slip' && now - lastSlip > 2500 && s.t > 1 && F.turns > 0) { lastSlip = now; say(SAY.slip, 1.6); } else if (e === 'skid') say(SAY.skid, 1.6); else if (e === 'heavy') say(SAY.heavy, 1.2);
   }
   if (now < sticky) return;
-  const fits = s.set === 1 && !s.pending, k = s.tws0 / KN; let m = '';
+  const fits = s.set === 1 && !s.pending, k = s.tws0 / KN, line = station === 'winch' ? winchWords(F, awa, twa) : station === 'main' ? mainWords(awa, heel) : '', fix = helm && !CALM.has(line) ? line : ''; let m = ''; // with both in hand, a sheet that needs work comes first
   if (s.out) m = SAY.out; else if (s.broach) m = SAY.broach; else if (!O.hints) m = '';
   else if (F.poleT) m = SAY.poling;
   else if (heel > 26) m = big ? SAY.heelKite : station === 'main' ? SAY.heelMain : !hand && s.main.want < 2 ? (s.main.want ? SAY.reef2 : SAY.heel) : SAY.heel;
-  else if (s.main.left) m = SAY.reefing; else if (s.mission === 'plane' && s.want === 'asym' && s.set === 1 && station === 'helm') m = s.u / KN > BOATS[boat].plane ? SAY.planing : twa > 123 ? SAY.lower : twa < 107 || heel > 21 ? SAY.higher : SAY.catching;
+  else if (s.main.left) m = SAY.reefing; else if (s.mission === 'plane' && s.want === 'asym' && s.set === 1 && helm && !fix) m = s.u / KN > BOATS[boat].plane ? SAY.planing : twa > 123 ? SAY.lower : twa < 107 || heel > 21 ? SAY.higher : SAY.catching;
   else if (s.mission === 'light' && s.want === 'jib' && s.t > 6) m = SAY.useLight; else if ((s.mission === 'asym' || s.mission === 'plane') && s.want !== 'asym') m = SAY.useAsym; else if (s.mission === 'sym' && s.want !== 'sym') m = SAY.useSym;
   else if (s.mission === 'reef' && k > 14.5 && s.main.want === 0) m = SAY.reefNow; else if (fits && k > SAILS[s.fore].limit * 1.15) m = SAY.strong;
-  else if (fits && s.fore !== 'jib' && awa < SAILS[s.fore].from[1] && F.power < 0.4) m = SAY.tooHigh[s.fore]; else if (fits && s.mission === 'broach' && gustNear() && Math.abs(s.course) < 135) m = SAY.gustKite;
-  else if (station === 'winch') m = winchWords(F, awa, twa); else if (station === 'main') { const to = mainFor(awa, heel); m = s.luff ? SAY.mainIn : s.main.sheet < to - 0.13 ? SAY.mainOut : SAY.mainOk; }
-  else { const best = sailFor(twa, k); m = twa < 36 ? SAY.noGo : fits && best !== s.want && s.mission !== 'free' ? SAY.fits(SAIL[best]) : fits && awa > SAILS[s.fore].hide[1] ? SAY.covered : gustNear() ? SAY.gust : SAY.good; }
+  else if (fits && s.fore !== 'jib' && awa < SAILS[s.fore].from[1] && F.power < 0.4) m = SAY.tooHigh[s.fore]; else if (fits && s.mission === 'broach' && gustNear() && Math.abs(s.course) < 135) m = helm ? SAY.gustTurn : SAY.gustKite;
+  else if (!helm) m = line; else if (fix) m = fix;
+  else {
+    const best = sailFor(twa, k), turning = Math.abs(s.r) > 0.06 && (twa < 60 || twa > 140);
+    m = turning ? '' : twa < 36 ? SAY.noGo : fits && s.mission === 'tack' && twa < 62 && s.u > 1.5 ? SAY.tackTurn : fits && s.mission === 'asym' && s.fore === 'asym' && twa > 110 ? (station === 'main' ? SAY.gybeMain : SAY.gybeTurn)
+      : fits && s.mission === 'sym' && s.fore === 'sym' && twa < 147 ? SAY.deeper : s.mission === 'broach' && !s.passing && twa > 128 ? SAY.upTurn : fits && best !== s.want && s.mission !== 'free' ? SAY.fits(SAIL[best]) : fits && awa > SAILS[s.fore].hide[1] ? SAY.covered : gustNear() ? SAY.gust : SAY.good; }
   if (m !== hint && now - hintAt > 900) say(m);
 }
+const CALM = new Set(['', SAY.trimmed, SAY.mainOk, SAY.guyOk, SAY.tackGo, SAY.gybeGo, SAY.deeper, SAY.up, SAY.covered]); // nothing to do with this sheet now
+function mainWords(awa, heel) { const to = mainFor(awa, heel); return s.luff ? SAY.mainIn : s.main.sheet < to - 0.13 ? SAY.mainOut : SAY.mainOk; }
 function winchWords(F, awa, twa) {
   if (s.set < 1) return ''; if (I.line === 'guy' && s.fore === 'sym') { const d = F.guy - guyFor(awa); return d < -0.1 ? SAY.guyBack : d > 0.1 ? SAY.guyOut : SAY.guyOk; }
   const d = F.line - lineFor(s.fore, awa); if (F.backed) return SAY.release; if (hand && d > 0.07) return SAY.pull; if (!hand && F.turns < 2) return SAY.wraps; if (!hand && F.turns < 4 && F.load > grips(3) * 0.7) return SAY.wraps4;
@@ -137,10 +151,12 @@ dial.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' '
 for (const b of $$('[data-hold]')) { const k = b.dataset.hold;
   drag(b, (e, first) => { if (!first) return; if (k === 'ease' && s.front.backed) I.acts.push('release'); else I[k] = true; }, () => { I[k] = false; });
   b.onclick = (e) => { if (e.detail === 0) { touch(); if (k === 'ease' && s.front.backed) I.acts.push('release'); else { I[k] = true; setTimeout(() => { I[k] = false; }, 350); } } }; }
-const order = (a) => { touch(); I.acts.push(a); if (a === 'tack' || a === 'gybe') { say(a === 'tack' ? 'Τακ! Στρίβουμε.' : 'Πόντζα! Μαΐστρα μέσα, κεφάλια χαμηλά.', 2); } else if (a === 'reef+' && s.main.want < 2) say(SAY.reefing, 3); };
-for (const b of $$('[data-act]')) b.onclick = () => order(b.dataset.act);
-for (const b of $$('[data-st]')) b.onclick = () => take(b.dataset.st);
-for (const b of $$('[data-line]')) b.onclick = () => { touch(); I.line = b.dataset.line; sync(); };
+/** At the first touch, not at the click: a phone sends no click from a second finger while the first holds the wheel. */
+function tap(b, go) { let done = false; b.addEventListener('pointerdown', (e) => { if (e.button) return; done = true; go(); }); b.onclick = (e) => { if (e.detail && done) { done = false; return; } go(); }; }
+const order = (a) => { touch(); if (helm && ['tack', 'gybe', 'up', 'down'].includes(a)) { say(SAY.steer, 2.5); return; } I.acts.push(a); if (a === 'tack' || a === 'gybe') { say(a === 'tack' ? 'Τακ! Στρίβουμε.' : 'Πόντζα! Μαΐστρα μέσα, κεφάλια χαμηλά.', 2); } else if (a === 'reef+' && s.main.want < 2) say(SAY.reefing, 3); };
+for (const b of $$('[data-act]')) tap(b, () => order(b.dataset.act));
+for (const b of $$('[data-st]')) tap(b, () => press(b.dataset.st));
+for (const b of $$('[data-line]')) tap(b, () => { touch(); I.line = b.dataset.line; sync(); });
 let px = 0; drag(canvas, (e, first) => { if (first) sails(false); if (state !== 'play') return; if (!first) view.turn((e.clientX - px) * 0.006); px = e.clientX; dragging = true; }, () => { dragging = false; }, true);
 $('#pause').onclick = pause; $('#sailb').onclick = () => sails($('#sails').hidden); $('#cam').onclick = flip; $('#snd').onclick = () => { O.sound = !O.sound; noise.play(O.sound); sync(); heard(); };
 function heard() { // says if the device really plays, so silence is not a riddle
@@ -149,9 +165,9 @@ function heard() { // says if the device really plays, so silence is not a riddl
 }
 function flip() { cam = CAMS[(CAMS.indexOf(cam) + 1) % 3]; sync(); say(`Κάμερα: ${CAM[cam].toLowerCase()}.`, 1.2); }
 function sync() {
-  const h = station === 'helm'; $('#orders').hidden = h; tiller.hidden = !h || O.buttons; $('#tbtns').hidden = !h || !O.buttons; $('#winch').hidden = hand || station !== 'winch'; $('#mainbox').hidden = !(station === 'main' || hand && station === 'winch'); $('#free').hidden = !hand || station !== 'winch'; $('#reef1').hidden = $('#reef2').hidden = !!hand; $('#out').hidden = $('#in').hidden = !O.buttons; sheet.setAttribute('aria-label', station === 'winch' ? 'Σκότα μπροστινού πανιού' : 'Σκότα μαΐστρας');
+  const h = helm; $('#orders').hidden = h; tiller.hidden = !h || O.buttons; $('#tbtns').hidden = !h || !O.buttons; $('#winch').hidden = hand || station !== 'winch'; $('#mainbox').hidden = !(station === 'main' || hand && station === 'winch'); $('#free').hidden = !hand || station !== 'winch'; $('#reef1').hidden = $('#reef2').hidden = !!hand; $('#out').hidden = $('#in').hidden = !O.buttons; sheet.setAttribute('aria-label', station === 'winch' ? 'Σκότα μπροστινού πανιού' : 'Σκότα μαΐστρας');
   $('#knob').textContent = STATION.helm; for (const n of [tiller, $('#tbtns')]) n.setAttribute('aria-label', STATION.helm); for (const b of $$('[data-st]')) b.textContent = b.dataset.st === 'winch' ? place2() : STATION[b.dataset.st]; $('#snd').setAttribute('aria-pressed', O.sound); $('#cam').setAttribute('aria-label', `Κάμερα: ${CAM[cam]}. Αλλαγή`);
-  for (const b of $$('[data-st]')) b.setAttribute('aria-pressed', b.dataset.st === station); for (const b of $$('[data-line]')) b.setAttribute('aria-pressed', b.dataset.line === I.line);
+  for (const b of $$('[data-st]')) b.setAttribute('aria-pressed', b.dataset.st === 'helm' ? helm : b.dataset.st === station); for (const b of $$('[data-line]')) b.setAttribute('aria-pressed', b.dataset.line === I.line);
 }
 /** On a tall phone the hint sits under the gauges, whatever their height. */
 function place() { if (state === 'gone') return; const g = $('#goal').hidden ? $('.top') : $('#goal'), r = g.getBoundingClientRect(), t = $('.tools').getBoundingClientRect(), o = $('#stage').getBoundingClientRect().top; if (r.height) $('#stage').style.setProperty('--hintTop', `${Math.round(Math.max(r.bottom, t.bottom) - o + 8)}px`); }
@@ -160,7 +176,7 @@ addEventListener('keydown', (e) => {
   if (state === 'pause' && (e.code === 'KeyP' || e.code === 'Escape')) { sail(); return; } if (state !== 'play' || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code === 'Escape' && !$('#sails').hidden) { sails(false); $('#sailb').focus(); return; }
   if (KEYS[e.key]) { touch(); I[KEYS[e.key]] = true; e.preventDefault(); } else if (CODE[e.code]) { touch(); if (e.code === 'KeyL' && s.front.backed) I.acts.push('release'); else I[CODE[e.code]] = true; } else if (ACT[e.code] && !e.repeat) order(ACT[e.code]);
-  else if (/^[123]$/.test(e.key)) take(['helm', 'winch', 'main'][e.key - 1]); else if (e.code === 'KeyC') flip(); else if (e.code === 'KeyP' || e.code === 'Escape') pause();
+  else if (/^[123]$/.test(e.key)) { if (!e.repeat) press(['helm', 'winch', 'main'][e.key - 1]); } else if (e.code === 'KeyC') flip(); else if (e.code === 'KeyP' || e.code === 'Escape') pause();
 });
 addEventListener('keyup', (e) => { if (KEYS[e.key]) I[KEYS[e.key]] = false; if (CODE[e.code]) I[CODE[e.code]] = false; });
 addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('blur', () => { if (state === 'play') pause(); });
@@ -195,7 +211,7 @@ function tick() {
   else if (auto) { const q = pilot(s, auto.p), w = station === 'winch' ? hands(s, auto.h) : null; auto = { p: q.p, h: w?.h }; s = { ...s, course: q.course }; input = { ...w?.input, acts: [...q.acts, ...(w?.input.acts ?? [])] }; I.sheet = hand && station === 'winch' ? s.front.line : s.main.sheet; I.rudder = s.rudder; }
   else {
     const most = 11 * TICK, c = I.crank ? 7.5 * TICK : Math.min(most, I.turned); I.turned = Math.min(I.turned - (I.crank ? 0 : c), 0.5);
-    input = { helm: station === 'helm' ? 'me' : 'crew', front: station === 'winch' ? 'me' : 'crew', main: station === 'main' ? 'me' : 'crew', rudder: I.rudder, mainSheet: I.sheet, sheetTo: I.sheet, line: I.line, crewGuy: I.line !== 'guy', pull: I.pull, ease: I.ease, crank: c, acts: I.acts }; I.acts = [];
+    input = { helm: helm ? 'me' : 'crew', front: station === 'winch' ? 'me' : 'crew', main: station === 'main' ? 'me' : 'crew', rudder: I.rudder, mainSheet: I.sheet, sheetTo: I.sheet, line: I.line, crewGuy: I.line !== 'guy', pull: I.pull, ease: I.ease, crank: c, acts: I.acts }; I.acts = [];
   }
   old = s; s = step(s, input); if (hand && s.events.includes('hoist') && station === 'winch') { I.sheet = s.front.line; }
 }
@@ -224,6 +240,6 @@ $('#rQ').onchange = (e) => { if (state === 'lost') return; if (state === 'play')
 const q = new URLSearchParams(location.search), level = q.get('q') ?? location.hash.slice(1); O.quality = ['low', 'mid', 'high'].includes(level) ? level : 'mid'; $('#rQ').value = O.quality;
 if (hand) $('#stage').dataset.hand = 1; if (UI.canvas) canvas.setAttribute('aria-label', UI.canvas);
 if (mount()) { menu(); requestAnimationFrame((t) => { last = t; frame(t); }); }
-window.__sim = { get auto() { return auto; }, get s() { return s; }, set: (p) => { s = old = { ...s, ...p }; }, I, O, begin, take, flip, tick, info: () => ({ ...view.info(), fps }), get state() { return state; }, get station() { return station; }, set cam(c) { cam = c; sync(); } };
+window.__sim = { get auto() { return auto; }, get s() { return s; }, set: (p) => { s = old = { ...s, ...p }; }, I, O, begin, take, hold, flip, tick, info: () => ({ ...view.info(), fps }), get state() { return state; }, get station() { return station || 'helm'; }, get helm() { return helm; }, set cam(c) { cam = c; sync(); } };
 return { /** Everything off, and the graphics memory back to the device. */ stop() { noise.play(false); state = 'gone'; box.disconnect(); const gl = view?.clear(); view = null; gl?.dispose(); gl?.forceContextLoss(); } };
 }

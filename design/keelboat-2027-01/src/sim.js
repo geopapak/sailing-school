@@ -129,6 +129,7 @@ export function step(prev, input, dt = TICK) {
     else if (a === 'keep') { s.course = clamp(Math.abs(off), 38, 178) * (Math.sign(off) || 1); s.via = 'bow'; } // the player leaves the wheel: the crew holds this angle
     else if (a.startsWith('set:')) s.want = a.slice(4);
   }
+  if (input.helm === 'me') { s.course = clamp(Math.abs(off), 38, 178) * (Math.sign(off) || 1); s.via = 'bow'; } // whoever steers sets the course: no old order may keep the boom hauled in
 
   // change of sail: the crew takes one in and sets the other
   if (s.want !== s.fore) { s.set -= dt / SAILS[s.fore].secs; if (s.set <= 0) { s.set = 0; s.fore = s.want; F.lead = F.pole = side; F.turns = holds(s.fore); F.line = Math.min(1, lineFor(s.fore, awa, s.boat) + 0.15); F.guy = guyFor(awa); F.full = 0; say('hoist'); } }
@@ -137,7 +138,7 @@ export function step(prev, input, dt = TICK) {
   // mainsail
   const G = s.main; if (G.want !== G.reef) { G.left = (G.left || 7) - dt; if (G.left <= 0) { G.reef += Math.sign(G.want - G.reef); G.left = 0; say('reefed'); } } else G.left = 0;
   const gybing = Math.abs(off) > 125 && ((s.via === 'stern' && Math.sign(off) !== Math.sign(s.course)) || (Math.sign(s.main.angle) !== side && s.main.angle !== 0) || (input.helm === 'me' && Math.abs(off) > 152 && s.r * Math.sign(off) > 0.03)); // the crew hauls the boom in before it crosses
-  const mainTo = input.main === 'me' ? clamp(input.mainSheet, 0, 1) : gybing ? 0.1 : Math.abs(off) < 36 && s.u < 1.8 ? 0.45 : mainFor(awa, heel, s.boat); G.sheet = toward(G.sheet, mainTo, (gybing ? 0.26 : 0.16) * dt, 0.4 * dt);
+  const mainTo = input.main === 'me' ? clamp(input.mainSheet, 0, 1) : gybing ? 0.1 : Math.abs(off) < 36 && s.u < 1.8 ? 0.45 : mainFor(awa, heel, s.boat); G.sheet = toward(G.sheet, mainTo, (gybing ? (K.hand ? 0.45 : 0.26) : 0.16) * dt, 0.4 * dt);
   const lim = lerp(MAIN.min, MAIN.max, G.sheet), was = Math.sign(G.angle) || side; let rel = beta / RAD * was; if (rel < -166) rel += 360; // by the lee: holds a little before it slams
   const before = G.angle; G.angle = toward(G.angle / RAD, clamp(rel, -lim, lim) * was, (40 + va * 9) * dt) * RAD;
   if (Math.abs(G.angle) > lim * RAD) G.angle = Math.sign(G.angle) * lim * RAD;
