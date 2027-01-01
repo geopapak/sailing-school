@@ -125,7 +125,13 @@ for (const b of document.querySelectorAll('[data-hold]')) { // buttons do what t
 }
 let px = 0; look(canvas, (e, first) => { if (state !== 'play') return; if (!first) view.turn((e.clientX - px) * 0.006); px = e.clientX; dragging = true; }, () => { dragging = false; });
 for (const b of document.querySelectorAll('[data-hike]')) b.onclick = () => { take(); I.hike = +b.dataset.hike; sync(); };
-$('#pause').onclick = pause; $('#snd').onclick = () => { O.sound = !O.sound; noise.play(O.sound); sync(); }; $('#cam').onclick = flip;
+$('#pause').onclick = pause; $('#snd').onclick = () => { O.sound = !O.sound; noise.play(O.sound); sync(); heard(); }; $('#cam').onclick = flip;
+/** Says if the device really plays, so silence is not a riddle. */
+function heard() {
+  if (!O.sound) { say('Ήχος κλειστός.', 1.5); return; }
+  const from = noise.played;
+  setTimeout(() => { if (O.sound && state === 'play') say(noise.state === 'running' && noise.played > from ? 'Ήχος ανοιχτός. Δεν ακούς; Δυνάμωσε την ένταση.' : 'Η συσκευή δεν αφήνει τον ήχο να παίξει.', 5); }, 700);
+}
 function flip() { cam = cam === 'top' ? 'chase' : 'top'; $('#cam').textContent = cam === 'top' ? 'Από πίσω' : 'Από ψηλά'; }
 function sync() {
   const b = O.buttons; document.body.dataset.buttons = b ? 1 : ''; tiller.hidden = b; $('#tbtns').hidden = !b; $('#sheetbox').hidden = O.sheet || b; $('#sbtns').hidden = O.sheet || !b; $('#hike').hidden = O.hike; $('#snd').setAttribute('aria-pressed', O.sound);
