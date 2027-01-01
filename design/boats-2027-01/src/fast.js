@@ -1,15 +1,16 @@
 // The fast boat with a keel, "like an RS21": numbers only, for the physics in ../../keelboat-2027-01/src/sim.js.
-// From public data: 6.4 m, 650 kg, ballast 330 kg, mainsail 16.2, jib 8.4, asymmetric 40 m2, 3 to 5 people. Everything else is an estimate for the coach.
+// From public data: 6.4 m, 650 kg, ballast 330 kg, mainsail 16.2, jib 8.4, asymmetric 40 m2, 3 to 5 people. Everything else is an estimate for the coach,
+// fitted to the published speeds in fast.check.mjs: close-hauled in six winds, reaching, and with the kite.
 import { BOATS } from '../../keelboat-2027-01/src/sim.js';
 const PEOPLE = 4, MASS = 650 + PEOPLE * 75, HULL = 3.15;
 const bump = (v, a, b) => { const k = Math.max(0, Math.min(1, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
 /** Water drag in newtons. A heavy boat meets a wall at its hull speed; this one meets a hump, and past it the hull lifts and planes. */
-export const resist = (u) => { const n = u / HULL; return 13.5 * u * u + 290 * Math.min(n, 1.2) ** 6 * (1 - 0.22 * bump(u, 3.9, 5.2)) + 250 * Math.max(0, u - 4.2) ** 2; };
-const B = { mass: MASS, gm: 1.0, rollI: 1500, rollD: 3600, yawI: 2100, yawD: 950, keel: 1500, rudder: 1750, hands: PEOPLE * 75 * 9.81 * 0.86, windage: 3.4, ce: 9.5, skeg: 7, out: 4, turn: 1.9 };
-const MAIN = { area: 16.2, arm: 4.2, aft: 0.42, cl: 1.35, opt: 19, cdm: 1.15, min: 3, max: 84 };
+export const resist = (u) => { const n = u / HULL; return 13.3 * u * u + 200 * Math.min(n, 1.2) ** 6 * (1 - 0.035 * bump(u, 3.9, 5.2)) + 300 * Math.max(0, u - 3.91) ** 2; };
+const B = { mass: MASS, gm: 1.0, rollI: 1500, rollD: 3600, yawI: 2100, yawD: 950, keel: 3400, rudder: 1500, hands: PEOPLE * 75 * 9.81 * 0.985, windage: 2, ce: 9.5, skeg: 7, out: 4, turn: 1.9 };
+const MAIN = { area: 16.2, arm: 4.2, aft: 0.42, cl: 1.2, opt: 17.5, cdm: 1.3, min: 3, max: 84 };
 const SAILS = {
-  jib: { area: 8.4, arm: 3.7, fore: 1.15, cl: 1.45, opt: 18, cdm: 1.05, min: 9, max: 60, from: [12, 21], hide: [115, 155, 0.3], secs: 3, limit: 99, best: [0, 80] },
-  asym: { area: 40, arm: 4.9, fore: 0.75, cl: 1.4, opt: 27, cdm: 1.15, min: 20, max: 98, from: [44, 62], hide: [140, 174, 0.42], secs: 5, limit: 21, best: [95, 155] },
+  jib: { area: 8.4, arm: 3.7, fore: 1.15, cl: 1.62, opt: 14.5, cdm: 1.05, min: 10, max: 60, from: [12, 21], hide: [115, 155, 0.3], secs: 3, limit: 99, best: [0, 80] },
+  asym: { area: 40, arm: 4.9, fore: 0.75, cl: 1.22, opt: 27, cdm: 1.15, min: 20, max: 98, from: [44, 62], hide: [140, 174, 0.42], secs: 5, limit: 21, best: [95, 155] },
 };
 export const MISSIONS = {
   tack: { wind: 10, start: 45, sail: 'jib', goal: 3, marks: [], station: 'winch' },
@@ -17,4 +18,4 @@ export const MISSIONS = {
   plane: { wind: 12, start: 135, sail: 'jib', goal: 30, marks: [], station: 'helm' },
   free: { wind: 10, start: 70, sail: 'jib', goal: 0, marks: [], station: 'helm' },
 };
-export const FAST = BOATS.fast = { B, MAIN, SAILS, MISSIONS, hand: true, ease: 12, up: 41, deep: 138, resist, plane: 9, hot: [116, 128], sailFor: (twa, kn) => twa < 92 || kn > 22 ? 'jib' : 'asym' };
+export const FAST = BOATS.fast = { B, MAIN, SAILS, MISSIONS, hand: true, ease: 10, up: 38, deep: 138, resist, plane: 9, hot: [116, 128], sailFor: (twa, kn) => twa < 92 || kn > 22 ? 'jib' : 'asym' };

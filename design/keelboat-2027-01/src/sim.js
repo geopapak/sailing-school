@@ -94,7 +94,7 @@ function force(q, d, attack, df, ds) {
 }
 /** Sheet of a front sail, 0 in and 1 out, for an apparent angle in degrees. */
 export const lineFor = (name, awa, boat = 'cruiser') => { const d = BOATS[boat].SAILS[name]; return clamp((awa - d.opt - d.min) / (d.max - d.min), 0, 1); };
-export const mainFor = (awa, heel, boat = 'cruiser') => clamp((awa - MAIN.opt + Math.max(0, heel - (BOATS[boat].ease ?? 19)) * 1.5 - MAIN.min) / (MAIN.max - MAIN.min), 0, 1);
+export const mainFor = (awa, heel, boat = 'cruiser', { MAIN } = BOATS[boat]) => clamp((awa - MAIN.opt + Math.max(0, heel - (BOATS[boat].ease ?? 19)) * 1.5 - MAIN.min) / (MAIN.max - MAIN.min), 0, 1);
 /** The pole stands square to the apparent wind. 0 on the forestay, 1 far back. */
 export const guyFor = (awa) => clamp((awa - 92) / 72, 0, 1);
 export const grips = (turns) => 220 * Math.exp(0.94 * turns); // what one hand holds with so many turns on the drum

@@ -22,5 +22,5 @@
 
 ## Αρχεία
 `src/sim.js` φυσική και πλήρωμα, `src/yacht.js` σκάφος και άνθρωποι, `src/sails.js` σχήματα πανιών, `src/bay.js` κόλπος (αντίγραφο από το `simulator-2026-12`, με μεγαλύτερο χώρο), `src/view.js` κάμερες και φως, `src/pilot.js` «Δείξε μου», `src/main.js` οθόνες και χειρισμός (`src/solo.js` το ανοίγει μόνο του), `src/text.js` λόγια, `src/page.html` σελίδα. Το three.js και ο ήχος έρχονται από το `design/simulator-2026-12/`.
-Χτίσιμο: `node design/keelboat-2027-01/build.mjs`. Έλεγχος: `node --test design/keelboat-2027-01/src/*.check.mjs`. Μέγεθος: 689 KB, 187 KB συμπιεσμένο.
+Χτίσιμο: `node design/keelboat-2027-01/build.mjs`. Έλεγχος: `node --test design/keelboat-2027-01/src/*.check.mjs`. Μέγεθος: 690 KB, 187 KB συμπιεσμένο.
 Το `design/boats-2027-01/` χρησιμοποιεί αυτά τα αρχεία και για το γρήγορο σκάφος: όποια αλλαγή εδώ θέλει και τους δικούς του ελέγχους.
