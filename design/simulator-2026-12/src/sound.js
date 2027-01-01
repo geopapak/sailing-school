@@ -13,16 +13,16 @@ export function createSound() {
       if (!a) {
         const ctx = new AudioContext(), noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), d = noise.getChannelData(0);
         for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-        a = { ctx, wind: lane(ctx, noise, 'bandpass', 420, 0.7), sea: lane(ctx, noise, 'lowpass', 900, 0.2) };
+        a = { ctx, wind: lane(ctx, noise, 'bandpass', 800, 0.7), sea: lane(ctx, noise, 'bandpass', 1500, 0.4) };
       }
       a.ctx.resume().catch(() => {}); // a browser may refuse: the game goes on without sound
     },
-    /** Apparent wind and boat speed in m/s: a gust is heard before it is felt. */
+    /** Apparent wind and boat speed in m/s: a gust is heard before it is felt. Loud and high enough for a phone speaker. */
     set(wind, speed) {
       if (!a || a.ctx.state !== 'running') return;
       const t = a.ctx.currentTime;
-      a.wind.g.gain.setTargetAtTime(Math.min(0.12, wind * 0.009), t, 0.3); a.wind.f.frequency.setTargetAtTime(260 + wind * 45, t, 0.3);
-      a.sea.g.gain.setTargetAtTime(Math.min(0.09, 0.012 + Math.max(0, speed) * 0.018), t, 0.3);
+      a.wind.g.gain.setTargetAtTime(Math.min(0.75, wind * 0.07), t, 0.3); a.wind.f.frequency.setTargetAtTime(500 + wind * 70, t, 0.3);
+      a.sea.g.gain.setTargetAtTime(Math.min(0.2, 0.02 + Math.max(0, speed) * 0.045), t, 0.3);
     },
     get state() { return a?.ctx.state ?? 'off'; },
   };

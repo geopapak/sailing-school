@@ -53,6 +53,7 @@ body[data-band=kids] .aw{display:none}
 #heel[data-hot="1"] b{color:#ffb38f;text-decoration:underline}
 .tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .tools button{min-height:var(--tap);min-width:var(--tap);padding:4px 14px;border:0;font-weight:650;font-size:15px}
+#snd{padding:4px 10px!important;display:grid;place-items:center}#snd[aria-pressed=true] .off,#snd[aria-pressed=false] .on{display:none}
 #goal{margin:8px 0 0;width:min(100%,264px);padding:6px 12px 9px;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
 #goal i{display:inline-block;font-style:normal;font-weight:900;color:#ffd23c}
 #goal div{height:7px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:4px}#bar{display:block;height:100%;width:0;background:#ffd23c}
@@ -88,6 +89,7 @@ body[data-band=kids] .aw{display:none}
 @media (max-width:380px) and (min-height:521px) and (max-height:640px){#sheet{height:130px}#hint{font-size:15px;padding:6px 10px}}
 @media (max-width:380px) and (min-height:521px){#sbtns button{width:76px}}
 @media (max-width:380px){.gauges svg{width:76px;height:76px}.gauges{gap:6px;padding-right:8px}.tools{flex-direction:column}.tools button{padding:4px 10px}}
+@media (max-width:480px) and (min-height:521px){.tools{position:relative;flex-direction:column;flex-wrap:nowrap}#snd{position:absolute;right:0;top:calc(100% + 8px);width:48px;min-width:48px;min-height:48px}#goal{width:min(calc(100% - 56px),264px)}}
 </style>
 </head>
 <body data-band="teens">
@@ -103,7 +105,7 @@ body[data-band=kids] .aw{display:none}
         <path d="M0 -19C8 -10 9 4 6 17H-6C-9 4 -8 -10 0 -19Z" fill="#d5e3e8"/><g transform="translate(0 -7)"><path id="dboat" d="M0 0V23" stroke="#e0552b" stroke-width="4" stroke-linecap="round"/></g></svg>
       <div class="nums"><span><b id="sp">0</b> κόμβοι</span><span>Άνεμος <b id="wd">0</b></span><span class="aw">Φαινόμενος <b id="awline">0</b></span><span id="heel">Κλίση <b id="he">0°</b> <svg style="width:30px;height:20px;vertical-align:-4px" viewBox="-15 -13 30 20" aria-hidden="true"><path d="M-15 5H15" stroke="#7fa3b0" stroke-width="1.5"/><g id="hb"><path d="M-8 0H8L5 5H-5Z" fill="#fff"/><path d="M0 0V-12" stroke="#fff" stroke-width="2"/></g></svg></span></div>
     </div>
-    <div class="tools"><button class="glass" id="cam">Από ψηλά</button><button class="glass" id="pause">Παύση</button></div>
+    <div class="tools"><button class="glass" id="cam">Από ψηλά</button><button class="glass" id="pause">Παύση</button><button class="glass" id="snd" aria-label="Ήχος" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9Z" fill="currentColor"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button></div>
   </div>
   <div class="glass" id="goal"><span id="gt"></span><div><span id="bar"></span></div></div>
   <p class="glass" id="hint" role="status" aria-live="polite" hidden></p>

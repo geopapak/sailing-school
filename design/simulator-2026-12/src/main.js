@@ -125,10 +125,10 @@ for (const b of document.querySelectorAll('[data-hold]')) { // buttons do what t
 }
 let px = 0; look(canvas, (e, first) => { if (state !== 'play') return; if (!first) view.turn((e.clientX - px) * 0.006); px = e.clientX; dragging = true; }, () => { dragging = false; });
 for (const b of document.querySelectorAll('[data-hike]')) b.onclick = () => { take(); I.hike = +b.dataset.hike; sync(); };
-$('#pause').onclick = pause; $('#cam').onclick = flip;
+$('#pause').onclick = pause; $('#snd').onclick = () => { O.sound = !O.sound; noise.play(O.sound); sync(); }; $('#cam').onclick = flip;
 function flip() { cam = cam === 'top' ? 'chase' : 'top'; $('#cam').textContent = cam === 'top' ? 'Από πίσω' : 'Από ψηλά'; }
 function sync() {
-  const b = O.buttons; document.body.dataset.buttons = b ? 1 : ''; tiller.hidden = b; $('#tbtns').hidden = !b; $('#sheetbox').hidden = O.sheet || b; $('#sbtns').hidden = O.sheet || !b; $('#hike').hidden = O.hike;
+  const b = O.buttons; document.body.dataset.buttons = b ? 1 : ''; tiller.hidden = b; $('#tbtns').hidden = !b; $('#sheetbox').hidden = O.sheet || b; $('#sbtns').hidden = O.sheet || !b; $('#hike').hidden = O.hike; $('#snd').setAttribute('aria-pressed', O.sound);
   $('#knob').textContent = auto ? 'Πιάσε' : 'Τιμόνι'; for (const [k, a, c] of [['left', 'αριστερά', 'δεξιά'], ['right', 'δεξιά', 'αριστερά']]) $(`[data-hold=${k}]`).setAttribute('aria-label', O.tiller ? `Λαγουδέρα ${a}, στρίβει ${c}` : `Τιμόνι ${a}`);
   document.querySelectorAll('[data-hike]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.hike === I.hike)); $('#cam').textContent = cam === 'top' ? 'Από πίσω' : 'Από ψηλά'; }
 const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
