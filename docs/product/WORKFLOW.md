@@ -16,6 +16,7 @@
 | `tech-lead` | τεχνικό σχέδιο και review, μόνο για μεγάλες δουλειές |
 | `developer` | κώδικας, tests, ένταξη περιεχομένου |
 | `qa-tester` | ΠΕΡΝΑΕΙ / ΔΕΝ ΠΕΡΝΑΕΙ |
+| `gamer` | παίζει το πρωτότυπο ή το παιχνίδι και λέει γνώμη με τεκμήρια, πριν από την έγκριση του ιδιοκτήτη. Δεν αντικαθιστά δοκιμή με παιδιά |
 | `legal-reviewer` | έλεγχος για παιδιά, δεδομένα και άδειες γραφικών |
 
 Από το Project Sailing έρχονται όταν χρειαστούν: copywriter, devops (με το πρώτο repo), security-reviewer και server developer (με τον πρώτο server), performance-tester, tool-scout, market-researcher, sales-positioning.
