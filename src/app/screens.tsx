@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { packUrl } from '../content';
 import { BANDS, type AgeBand } from '../content/types';
 import { BOAT_NAMES, MAX_BOATS, SAIL_COLORS, type Boat, type BoatName, type SailColor } from '../progress/types';
 import { Boat as BoatArt, Buoy, islandArt, Round, type IslandArt } from '../ui/art';
 import { Title } from '../ui/note';
 import { fill, guide, textFor, ui } from '../ui/text';
+import { Shown, WindCard } from './WindCard';
 
 const AGE_HEADING: Record<AgeBand, number> = { kids: 60, teens: 90, adults: 130 };
 
@@ -159,7 +161,8 @@ export function Boats({ boats, onPick, onNew }: { boats: Boat[]; onPick: (boat: 
 const ISLANDS = Object.keys(islandArt) as IslandArt[];
 
 /** The map. Islands open one by one, starting with the wind (S-007). */
-export function Home({ boat, band, onSettings }: { boat: Boat; band: AgeBand; onSettings: () => void }) {
+export function Home({ boat, band, onSettings, onIsland }: { boat: Boat; band: AgeBand; onSettings: () => void; onIsland: () => void }) {
+  const later = packUrl(band, 'wind') ? ISLANDS.filter((id) => id !== 'wind') : ISLANDS; // nothing to open: nothing to ask for
   return (
     <>
       <div className="row end">
@@ -175,7 +178,8 @@ export function Home({ boat, band, onSettings }: { boat: Boat; band: AgeBand; on
         </div>
       )}
       <div className="isles" data-sail={boat.sail}>
-        {ISLANDS.map((island) => (
+        {later !== ISLANDS && <WindCard boat={boat} band={band} onOpen={onIsland} />}
+        {later.map((island) => (
           <div key={island} className="isle later">
             <Round>{islandArt[island]}</Round>
             <span>
@@ -184,6 +188,7 @@ export function Home({ boat, band, onSettings }: { boat: Boat; band: AgeBand; on
           </div>
         ))}
       </div>
+      <Shown boat={boat} band={band} />
     </>
   );
 }

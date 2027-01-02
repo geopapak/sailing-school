@@ -1,5 +1,5 @@
 // The Back button of the phone moves between screens. Each history entry knows the way to it.
-export type Screen = 'start' | 'age' | 'reading' | 'dock' | 'home' | 'settings';
+export type Screen = 'start' | 'age' | 'reading' | 'dock' | 'home' | 'settings' | 'island' | 'inside';
 
 const path = (): Screen[] => (history.state as { path?: Screen[] } | null)?.path ?? ['start'];
 export const current = (): Screen => path().at(-1) ?? 'start';
@@ -18,11 +18,12 @@ export async function begin() {
 
 /**
  * Returns false when it goes back to an entry that exists (`popstate` follows).
- * The list and the map are places we return to; the rest are steps.
+ * The list, the map and an island are places we return to; the rest are steps.
+ * `inside`: any screen of an island. They share one entry, so Back goes to the island.
  */
 export function moveTo(next: Screen): boolean {
   const here = path();
-  const at = next === 'start' ? 0 : next === 'home' ? here.lastIndexOf('home') : -1;
+  const at = next === 'start' ? 0 : next === 'home' || next === 'island' ? here.lastIndexOf(next) : -1;
   if (at >= 0 && at < here.length - 1) {
     history.go(at - (here.length - 1));
     return false;

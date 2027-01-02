@@ -10,6 +10,7 @@ export type UpdateState =
   | 'done'; // this page just started with the new version
 
 const KEY = 'sailing-school-updated'; // the boat to come back to, for this one reload
+const ISLAND = 'sailing-school-island'; // the same for an island, after how many reloads it did for it
 const PATIENCE = 10_000;
 const CHECK_EVERY = 60 * 60 * 1000;
 
@@ -25,20 +26,22 @@ const show = (next: UpdateState) => {
 };
 
 const session = {
-  take() {
+  take(key: string) {
     try {
-      const value = sessionStorage.getItem(KEY);
-      sessionStorage.removeItem(KEY);
+      const value = sessionStorage.getItem(key);
+      sessionStorage.removeItem(key);
       return value;
     } catch {
       return null;
     }
   },
-  put(value: string) {
+  /** False: it will not be there after a reload. */
+  put(key: string, value: string) {
     try {
-      sessionStorage.setItem(KEY, value);
+      sessionStorage.setItem(key, value);
+      return true;
     } catch {
-      // The update works without it; only the way back to the map is lost.
+      return false;
     }
   },
 };
@@ -87,12 +90,12 @@ export const updates = {
   async apply(boatId: string, save: () => Promise<boolean>) {
     show('updating');
     if (!(await save())) return show('ready');
-    session.put(boatId);
+    session.put(KEY, boatId); // without it the update works, only the way back to the map is lost
     mine = true;
     await activate();
     await wait(PATIENCE); // the page has reloaded by now
     mine = false;
-    session.take();
+    session.take(KEY);
     show('failed');
   },
   /** For a page that is too old: a plain reload would give the same old version. */
@@ -112,8 +115,33 @@ export const updates = {
   },
   /** After an update: the boat that was open. */
   resume() {
-    const boatId = session.take();
+    const boatId = session.take(KEY);
     if (boatId !== null) show('done');
     return boatId;
+  },
+};
+
+let tries = 0; // reloads in this visit because an island did not fit this version
+/** An island that is gone, or is of another version, needs a newer page. */
+export const islandReloads = {
+  get: () => tries,
+  /** At the start of the page: the boat that was on the island. */
+  resume() {
+    const [count, boatId = ''] = (session.take(ISLAND) ?? '').split(' ');
+    tries = Number(count) || 0;
+    if (tries) session.put(ISLAND, String(tries)); // the whole visit remembers it, the boat comes back once
+    return boatId;
+  },
+  /** It opened: the next failure is a new one, but never again a reload that nobody asked for. */
+  opened() {
+    if (tries > 1) session.put(ISLAND, String((tries = 1)));
+  },
+  /** By itself at most once per visit, and only when that will be remembered. False: nothing happens. */
+  reload(boatId: string, asked: boolean) {
+    if (!asked && tries > 0) return false;
+    const kept = session.put(ISLAND, `${tries + 1} ${boatId}`);
+    if (!asked && !kept) return false;
+    void updates.reopen();
+    return true;
   },
 };

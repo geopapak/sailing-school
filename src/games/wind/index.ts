@@ -1,4 +1,4 @@
-// "Catch the buoys" (docs/games/wind-buoys.md): logic only. The view comes with S-007.
+// "Catch the buoys" (docs/games/wind-buoys.md): logic only. The screen is src/island/Game.tsx.
 // Deterministic on one engine. Math.sin may differ in the last bit between browsers,
 // so a replay is never compared across devices.
 import type { AgeBand } from '../../content/types';
@@ -46,7 +46,7 @@ export type WindEvent = 'buoy' | 'trimOk' | 'tack' | 'gybe' | 'crash' | 'done';
 export interface WindInput {
   steer: number; // -1 left .. 1 right
   sheet: number; // -1 in .. 1 out
-  /** The three steps before a gybe, in order: look, call out, sheet in. */
+  /** The three steps before a gybe, in order: shout, duck, sheet. */
   call?: 0 | 1 | 2;
   unstick?: boolean;
 }

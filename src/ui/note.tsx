@@ -1,5 +1,5 @@
 // The one place for app messages, under the title of every screen (prototype app-messages-2026-11).
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useId, type ReactNode } from 'react';
 import type { AgeBand } from '../content/types';
 import { Buoy } from './art';
 import { ui } from './text';
@@ -9,6 +9,7 @@ const LINES = {
   turn: 'M46 24A20 20 0 1 0 48 40M46 10V24H32',
   up: 'M28 54V16M12 30L28 14L44 30',
   ok: 'M10 34L23 47L46 18',
+  net: 'M8 26Q28 8 48 26M16 36Q28 25 40 36M28 46V47M8 10L48 52',
 };
 export interface NoteData {
   icon: keyof typeof LINES;
@@ -20,8 +21,9 @@ export interface NoteData {
 }
 
 export function Note({ note, band }: { note: NoteData; band: AgeBand | '' }) {
+  const title = useId();
   return (
-    <section className={note.hot ? 'note hot' : 'note'} aria-labelledby="note-title">
+    <section className={note.hot ? 'note hot' : 'note'} aria-labelledby={title}>
       {band === 'kids' && note.icon !== 'warn' ? (
         <Buoy face />
       ) : (
@@ -30,7 +32,7 @@ export function Note({ note, band }: { note: NoteData; band: AgeBand | '' }) {
         </svg>
       )}
       <div>
-        <h2 id="note-title">{note.title}</h2>
+        <h2 id={title}>{note.title}</h2>
         <p>{note.body}</p>
         {note.actions}
       </div>

@@ -3,6 +3,7 @@ import type { AgeBand } from '../content/types';
 import type { LiveStore } from '../progress/store';
 import type { Boat, StoreStatus } from '../progress/types';
 import { Grown, Title } from '../ui/note';
+import { beep, wakeSound } from '../ui/sound';
 import { fill, textFor, type Text } from '../ui/text';
 import { readBackup, refusedLine, type Backup, type ReadResult } from './backup';
 import { InstallCard } from './InstallCard';
@@ -17,6 +18,7 @@ interface Props {
   onLook: () => void;
   onAge: () => void;
   onOther: () => void;
+  onSound: (on: boolean) => void;
   /** Progress on the device changed: read it again. */
   onRestored: () => void;
   onDeleted: () => void;
@@ -42,8 +44,9 @@ function restoredLine(ui: Text, result: ReadResult) {
   return result.came < result.total ? `${line} ${ui.restoredFull}` : line;
 }
 
-export function Settings({ boat, band, store, status, backup, onMap, onLook, onAge, onOther, onRestored, onDeleted }: Props) {
+export function Settings({ boat, band, store, status, backup, onMap, onLook, onAge, onOther, onSound, onRestored, onDeleted }: Props) {
   const ui = textFor(band);
+  const { sound } = boat.prefs;
   const [said, setSaid] = useState({ text: '', n: 0 });
   // A new node each time: the same message twice is still announced.
   const say = (text: string) => setSaid((was) => ({ text, n: was.n + 1 }));
@@ -144,6 +147,25 @@ export function Settings({ boat, band, store, status, backup, onMap, onLook, onA
               {ui.otherBoat}
             </button>
           </div>
+          <div className="switch">
+            <strong id="sound">{ui.sound}</strong>
+            <button
+              className="btn alt"
+              role="switch"
+              aria-checked={sound}
+              aria-labelledby="sound"
+              aria-describedby="sound-hint"
+              onClick={() => {
+                onSound(!sound);
+                if (!sound) void wakeSound().then(() => beep(true)); // the player hears what it is
+              }}
+            >
+              {sound ? ui.on : ui.off}
+            </button>
+          </div>
+          <p id="sound-hint" className="soft">
+            {ui.soundHint}
+          </p>
         </div>
         <div className="card">
           <h2>{ui.progress}</h2>

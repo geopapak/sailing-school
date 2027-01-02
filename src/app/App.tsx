@@ -5,13 +5,14 @@ import { createStore } from '../progress/store';
 import type { Boat } from '../progress/types';
 import { Grown, Note, NoteSlot, type NoteData } from '../ui/note';
 import { textFor, ui } from '../ui/text';
+import { guardTap, useArrival } from './arrive';
 import { useBackup } from './backup';
+import { IslandGate } from './IslandGate';
 import { begin, current, moveTo, type Screen } from './nav';
 import { Ages, Boats, Dock, Home, Reading } from './screens';
 import { fromIcon } from './install';
 import { Settings } from './Settings';
-import { useTapGuard } from './taps';
-import { updates } from './updates';
+import { islandReloads, updates } from './updates';
 import { Welcome } from './Welcome';
 
 const store = createStore();
@@ -41,8 +42,6 @@ export function App() {
   const [boat, setBoat] = useState<Boat | null>(null); // the one being played or made
   const [screen, setScreen] = useState<Screen>('start');
   const [gone, setGone] = useState(false); // the boat was deleted in another tab
-  const main = useRef<HTMLElement>(null);
-  const first = useRef(true);
   const leaving = useRef(false);
   const update = useSyncExternalStore(updates.subscribe, updates.get);
   const [backupLine, setBackupLine] = useState('');
@@ -65,12 +64,14 @@ export function App() {
     };
     addEventListener('popstate', back);
     const resumed = updates.resume();
+    const islander = islandReloads.resume();
     void Promise.all([firstList(), here]).then(([list]) => {
       setBoats(list);
-      const open = list.find((b) => b.id === resumed);
+      const open = list.find((b) => b.id === (resumed || islander));
       if (!open?.band) return;
       setBoat(open);
       if (moveTo('home')) setScreen('home');
+      if (!resumed && moveTo('island')) setScreen('island');
     });
     // Another tab may have changed them meanwhile.
     const seen = () => document.visibilityState === 'visible' && void store.list().then(setBoats);
@@ -92,25 +93,18 @@ export function App() {
   const known = boats?.some((b) => b.id === boat?.id) ?? false;
   const unsaved = failing && known;
   const band: AgeBand | '' = boat?.band ?? '';
-  const needsBand = screen === 'reading' || screen === 'dock' || screen === 'home' || screen === 'settings';
+  const needsBand = screen !== 'start' && screen !== 'age';
   const shown: Screen = needsBand && !band ? 'start' : screen;
   const look = needsBand ? band : '';
-  const backup = useBackup(store, boats, unsaved || shown === 'settings');
-  const onClickCapture = useTapGuard(shown);
+  const onIsland = shown === 'island' || shown === 'inside';
+  const backup = useBackup(store, boats, unsaved || shown === 'settings' || (onIsland && status.readOnly));
 
   useLayoutEffect(() => {
     if (look) document.documentElement.dataset.band = look;
     else delete document.documentElement.dataset.band;
   }, [look]);
   const loading = boats === null;
-  useEffect(() => {
-    if (loading) return;
-    const title = main.current?.querySelector('h1');
-    document.title = title ? `${title.textContent} · ${ui.appName}` : ui.appName;
-    if (!first.current) title?.focus({ preventScroll: true });
-    first.current = false;
-    scrollTo(0, 0);
-  }, [shown, loading]);
+  useArrival(loading || onIsland ? null : shown); // an island has screens of its own
 
   /** Back to the list, over the same history entry: Back must not walk through the old boat. */
   const leave = () => {
@@ -131,6 +125,18 @@ export function App() {
       return false;
     }
     return true;
+  };
+  // An island teaches between two renders: what it learned last must not get lost.
+  const latest = useRef(boat);
+  useLayoutEffect(() => {
+    latest.current = boat;
+  }, [boat]);
+  const learn = (change: (boat: Boat) => Boat) => {
+    const was = latest.current;
+    const next = was && change(was);
+    if (!next || next === was) return;
+    latest.current = next;
+    void keep(next);
   };
   const pickBand = (next: AgeBand) => {
     const changed = change(boat ?? newBoat(newId(), 0), { band: next });
@@ -269,7 +275,22 @@ export function App() {
         />
       );
     if (shown === 'reading') return <Reading onPick={pickReading} />;
-    if (shown === 'home') return <Home boat={boat} band={band} onSettings={() => go('settings')} />;
+    if (shown === 'home') return <Home boat={boat} band={band} onSettings={() => go('settings')} onIsland={() => go('island')} />;
+    if (onIsland)
+      return (
+        <IslandGate
+          key={band}
+          boat={boat}
+          band={band}
+          saved={!failing && !status.readOnly}
+          backup={backup}
+          inside={shown === 'inside'}
+          onInside={() => go('inside')}
+          onIsland={() => go('island')}
+          onMap={() => go('home')}
+          onLearn={learn}
+        />
+      );
     if (shown === 'settings')
       return (
         <Settings
@@ -282,6 +303,7 @@ export function App() {
           onLook={() => go('dock')}
           onAge={() => go('age')}
           onOther={leave}
+          onSound={(sound) => void keep(change(boat, { prefs: { ...boat.prefs, sound } }))}
           onRestored={() => void restored()}
           onDeleted={() => void deleted()}
         />
@@ -299,7 +321,7 @@ export function App() {
     );
   };
   return (
-    <main ref={main} onClickCapture={onClickCapture}>
+    <main onClickCapture={guardTap}>
       <p className="sr" role="status">
         {note?.title}
       </p>

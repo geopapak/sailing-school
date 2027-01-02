@@ -1,0 +1,159 @@
+/* The island of the wind, from the approved prototype design/wind-island-2027-01. */
+:root { --whole: calc(100dvh - max(var(--edge), env(safe-area-inset-top)) - max(var(--edge), env(safe-area-inset-bottom))); }
+:root[data-whole="play"] { --edge: 12px; }
+
+.row.between { flex-wrap: nowrap; justify-content: space-between; }
+.row.between .row { flex-wrap: nowrap; min-width: 0; }
+.row.between > .btn { flex: none; white-space: nowrap; }
+.tag {
+  display: inline-block; min-width: 0; padding: 1px 7px; border: 1px solid var(--soft); border-radius: 4px;
+  color: var(--soft); font-size: calc(var(--u) * 0.84);
+}
+.under { margin-top: 14px; }
+.btn.wide { width: 100%; margin-top: 8px; }
+.icon { flex: none; width: max(56px, var(--tap)); padding: 0; font-size: 1.5rem; line-height: 1; }
+.icon svg { width: 22px; height: 22px; fill: currentColor; vertical-align: middle; }
+.lines { white-space: pre-line; }
+.ring { display: flex; gap: 10px; align-items: center; }
+.ring svg { flex: none; width: 34px; height: 34px; }
+.card.safe { border: 3px solid var(--hot); }
+
+/* drawings. --z is how much the picture is shrunk: the letters stay as big as they were */
+.sea .lbl { font: 700 calc(15px / var(--z, 1)) "Segoe UI", system-ui, sans-serif; fill: var(--ink); text-anchor: middle; }
+.sea .sm { font-size: calc(13px / var(--z, 1)); }
+.sea .num { font-size: 15px; fill: #12313a; }
+.sea .num.done { fill: var(--ongo); }
+.sea .start { text-anchor: start; }
+.sea .end { text-anchor: end; }
+.halo { paint-order: stroke; stroke: var(--sea); stroke-width: 4px; stroke-linejoin: round; }
+.sea .flat { font-size: 13px; stroke: none; }
+.bubble { transform: scale(calc(1 / var(--z, 1))); transform-origin: 300px 108px; }
+.sea.turns { touch-action: none; cursor: grab; }
+@keyframes flap { from { transform: scaleX(1); } to { transform: scaleX(-1); } }
+.flap { animation: flap 0.22s alternate infinite; }
+.puff { opacity: 0; }
+
+/* the list of the island */
+.stops { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.stop { grid-template-columns: 56px minmax(0, 1fr) auto; width: 100%; min-height: 76px; padding: 8px 12px; }
+.stop svg { width: 56px; height: 56px; }
+.stop.next { border: 3px solid var(--act); }
+.stop .flag {
+  align-self: center; padding: 3px 10px; border-radius: 999px; background: var(--act); color: var(--on);
+  font-weight: 700; font-size: calc(var(--u) * 0.86);
+}
+
+/* buttons */
+.pad { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 10px 0; }
+.pad.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pad .btn { min-height: max(60px, var(--tap)); padding: 6px; line-height: 1.15; touch-action: none; }
+.pad.three .btn { padding: 6px 1px; }
+.pad .btn, .btn.keep { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.pad .btn.held { box-shadow: inset 0 0 0 4px var(--hot); }
+.btn.no { border: 3px dashed var(--hot); }
+.btn.done { border-color: var(--go); background: var(--go); color: var(--ongo); }
+.turn { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+input[type="range"] { width: 100%; min-height: var(--tap); margin: 0; accent-color: var(--act); }
+.speed { display: grid; grid-template-columns: auto minmax(0, 1fr) 3.4em; gap: 10px; align-items: center; }
+.speed span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.meter { display: block; width: 100%; height: 14px; border: 2px solid var(--line); border-radius: 7px; background: var(--card); }
+.meter rect { fill: var(--act); }
+
+/* questions */
+.opts { display: grid; gap: 10px; margin: 12px 0; }
+.opt {
+  min-height: var(--tap); padding: 10px 16px; text-align: left; color: var(--ink);
+  border: max(2px, var(--bw)) solid var(--line); border-radius: var(--rad); background: var(--card);
+}
+.opt:disabled { cursor: default; }
+.opt.ok { border: 3px solid var(--go); }
+.opt.no { border: 3px dashed var(--hot); }
+
+/* an exercise: task, picture and buttons on one phone screen. The picture takes what is left */
+.lesson { position: relative; display: flex; flex-direction: column; min-height: var(--whole); }
+.lesson > * { flex: none; }
+.lesson h1 { margin: 4px 0; }
+.lesson h1 small { font: 400 var(--u) / 1.2 var(--font); color: var(--soft); white-space: nowrap; }
+.lesson .try {
+  display: grid; flex: 1 0 auto; gap: 8px; margin: 4px 0 0; align-items: stretch;
+  grid-template: "task" auto "sea" minmax(190px, 1fr) "card" auto / minmax(0, 1fr);
+}
+.try .task { grid-area: task; }
+.try .task p { margin: 0; }
+.try .task .soft { margin-bottom: 4px; }
+.try .task > p:last-child, .try .guide p { font-weight: 600; }
+.try .guide svg { width: 48px; height: 54px; }
+.try .pic { position: relative; grid-area: sea; max-height: 420px; }
+.try .sea { position: absolute; inset: 0; height: 100%; }
+.try .card { grid-area: card; padding: 10px 14px; }
+.try .say { min-height: calc(var(--u) * 2.9); margin: 0 0 8px; }
+.try .pad { margin: 0 0 8px; }
+.try .card .why { display: none; }
+/* nothing that appears while you steer may move the buttons under your thumb */
+.try .keep { margin: 0 0 8px; }
+.try .keep[hidden] { display: block; visibility: hidden; }
+
+/* playing: the chart and the buttons are on the screen together */
+.play { display: grid; gap: 8px; grid-template: "sea" minmax(150px, 1fr) "hand" auto / minmax(0, 1fr); height: var(--whole); }
+.play .sea { grid-area: sea; height: 100%; }
+.play .hand { grid-area: hand; }
+.play .pad { margin: 6px 0; }
+.play .say { display: flex; align-items: end; min-height: calc(var(--u) * 2.8); margin: 0 0 4px; }
+.gybe { padding: 8px 10px; margin-bottom: 8px; border: 3px solid var(--hot); border-radius: var(--rad); }
+.gybe p { margin: 0 0 6px; }
+.gybe .pad { margin: 0; }
+.tools { gap: 8px; margin-top: 8px; }
+.tools .btn { min-height: 48px; padding: 4px 14px; }
+
+/* big letters on a small phone */
+@container (max-width: 16em) {
+  .row.between, .row.between .row { flex-wrap: wrap; }
+  .stop { grid-template-columns: 56px minmax(0, 1fr); }
+  .stop .flag { grid-column: 1 / -1; justify-self: start; }
+  .lesson .try .pic { min-height: 210px; }
+}
+@container (min-width: 688px) {
+  .lesson .try {
+    flex: none; gap: 12px 20px;
+    grid-template: "sea task" auto "sea card" 1fr / minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+  .try .pic { align-self: start; max-height: none; aspect-ratio: 360 / 330; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .play { grid-template: "sea hand" 1fr / minmax(0, 1fr) minmax(290px, 1.15fr); }
+  .play .hand { align-self: stretch; overflow: auto; }
+  .play .pad .btn { min-height: 56px; }
+  .lesson .try { flex: 1 0 auto; grid-template: "sea task" auto "sea card" 1fr / minmax(0, 1fr) minmax(0, 1.1fr); }
+  .try .pic {
+    position: sticky; top: 8px; align-self: stretch; aspect-ratio: auto;
+    min-height: min(300px, calc(100dvh - 24px)); max-height: calc(100dvh - 24px);
+  }
+}
+/* short screens: the «why» waits for the explanation, so the buttons stay in view */
+@media (max-height: 600px) {
+  :root[data-whole="lesson"] { --edge: 8px; }
+  .try .task .why { display: none; }
+  .try .card .why { display: block; margin: 0 0 8px; }
+  .lesson h1 { margin: 2px 0; font-size: 1.3rem; }
+  .lesson .try { grid-template-rows: auto minmax(130px, 1fr) auto; gap: 6px; }
+  .try .card { padding: 6px 12px; }
+  .try .pad { margin-bottom: 6px; }
+  .try .guide { grid-template-columns: 40px minmax(0, 1fr); }
+  .try .guide svg { width: 40px; height: 45px; }
+  .try .keep { min-height: 48px; margin-bottom: 4px; }
+}
+@media (orientation: landscape) and (max-height: 400px) {
+  .lesson .try { grid-template-rows: auto 1fr; }
+  .lesson > .row { position: absolute; right: 0; }
+  .lesson h1 { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: center; min-height: 56px; padding-right: 300px; }
+  .try .pic { min-height: 250px; }
+}
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 561px) {
+  .play { gap: 20px; max-height: 720px; grid-template: "sea hand" minmax(0, 1fr) / minmax(0, 1.5fr) minmax(300px, 1fr); }
+  .play .hand { align-self: center; }
+  .lesson .try .card { align-self: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flap { animation: none !important; }
+  .puff { opacity: 1; }
+}
