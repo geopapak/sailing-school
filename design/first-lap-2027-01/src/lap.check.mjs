@@ -63,7 +63,7 @@ test('the shadow is where the boat was', () => {
   assert.ok(Math.hypot(p.x - L.s.x, p.y - L.s.y) < 0.6); assert.ok(q.over && Math.hypot(q.x - L.s.x, q.y - L.s.y) < 0.6);
 });
 test('a capsize costs time, not the lap', () => {
-  let L = Q.start('hard'); const t0 = L.time; L = { ...L, s: { ...L.s, heel: 1.5 } }; L = Q.tick(L, { rudder: 0, sheet: 0, hike: 0 }); assert.equal(L.s.capsized, true); assert.equal(L.flips, 1);
+  let L = Q.start('hard'); const t0 = L.time; L = { ...L, s: { ...L.s, heel: -1.5 } }; L = Q.tick(L, { rudder: 0, sheet: 0, hike: 0 }); assert.equal(L.s.capsized, true); assert.equal(L.flips, 1);
   let n = 0; while (L.s.capsized) { L = Q.tick(L, { rudder: 0, sheet: 0, hike: 0 }); n++; assert.ok(n < 1000); }
-  assert.ok(Math.abs(L.time - t0 - 6) < 0.1); assert.equal(Q.lesson(L), 'flip'); assert.ok(Math.abs(L.s.heel) < 0.1);
+  assert.ok(Math.abs(L.time - t0 - 6) < 0.1); assert.equal(Q.lesson(L), 'flip'); assert.equal(Q.lesson({ ...L, fell: 'windward' }), 'windward', 'the note names the real cause'); assert.ok(Math.abs(L.s.heel) < 0.1);
 });

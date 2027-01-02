@@ -1,14 +1,15 @@
 // One lap: up to the mark, around it, back through the line. Pure and deterministic, on top of the approved dinghy.
 // World: x east, y north, metres. The wind comes from the north.
 import { create, step, upright, TICK, KN, HIKE, GUSTS, MISSIONS, norm, clamp, idealSheet } from '../../simulator-2026-12/src/sim.js';
-import { steer, lee, gustAhead } from '../../simulator-2026-12/src/pilot.js';
-export { TICK, KN, norm, clamp, idealSheet, steer, lee, gustAhead };
+import { NEAR, LOOSE } from '../../simulator-2026-12/src/sim.js';
+import { steer, lee, gustAhead, gustComing } from '../../simulator-2026-12/src/pilot.js';
+export { TICK, KN, NEAR, LOOSE, norm, clamp, idealSheet, steer, lee, gustAhead, gustComing };
 const RAD = Math.PI / 180, D = 180 / Math.PI;
 MISSIONS.round = { start: [0, 0, 0], marks: [], goal: 0 };
 
 /** Three winds. Each is the same every time and for everyone, and the mark is as far as makes a lap of 60–90 seconds. */
 export const WINDS = {
-  soft: { kn: 7, leg: 45, seed: 21, demo: 81.4 }, mid: { kn: 10, leg: 60, seed: 34, demo: 73.3 }, hard: { kn: 13, leg: 70, seed: 55, demo: 76.7 }, // demo: seconds of «Δείξε μου», kept right by a check
+  soft: { kn: 7, leg: 45, seed: 21, demo: 78.1 }, mid: { kn: 10, leg: 60, seed: 34, demo: 71.8 }, hard: { kn: 13, leg: 70, seed: 55, demo: 74.8 }, // demo: seconds of «Δείξε μου», kept right by a check
 };
 export const LINE = 18; // half the start line: nine boat lengths in all, for beginners
 const FROM = [11, -48 * RAD]; // where on the line, and the heading: close to the wind, which comes from the right
@@ -58,7 +59,7 @@ export function tick(L, input) {
   } else {
     s = step({ ...was, t: L.n * TICK, gusts: gustsAt(L.c, L.n * TICK) }, input);
     s = { ...s, t, gusts: gustsAt(L.c, t) };
-    out.events.push(...s.events); if (s.capsized) out.flips = L.flips + 1;
+    out.events.push(...s.events); if (s.capsized) { out.flips = L.flips + 1; out.fell = s.fell; }
   }
   out.s = s;
   const { leg } = L.c, at = (a, b) => (L.n + a / (a - b)) * TICK; // the moment between two ticks
@@ -98,7 +99,7 @@ export function ghostAt(ghost, t) {
 /** What cost the most, from what was measured. */
 export function lesson(L) {
   const st = L.s.stats, time = Math.max(10, L.time);
-  if (L.flips) return 'flip'; if (st.slams) return 'slam'; if (st.irons > 3) return 'irons'; if (L.high - L.c.leg > 16) return 'over';
+  if (L.flips) return L.fell === 'slam' || L.fell === 'windward' ? L.fell : 'flip'; if (st.slams) return 'slam'; if (st.irons > 3) return 'irons'; if (L.high - L.c.leg > 16) return 'over';
   if (st.maxHeel * D > 27) return 'heel'; if (st.luff / time > 0.2) return 'luff'; if (st.stall / time > 0.2) return 'stall'; return 'good';
 }
 
@@ -117,7 +118,7 @@ export function pilot(L, was) {
   const crossing = now * norm(h / D - s.wind.dir) < 0 && Math.abs(now) < 46;
   const need = p.need + (clamp(s.need, -0.5, 2) - p.need) * TICK / 0.35, l = lee(s), rate = -s.p * Math.sign(s.twa || 1) * D;
   const feel = need + (gustAhead(s, 6) ? 0.2 : 0), up = HIKE[p.hike + 1], low = HIKE[p.hike - 1], at = HIKE[p.hike];
-  const hike = crossing ? 0 : p.held < 0.7 ? p.hike : up && feel > (at + up) / 2 + 0.08 ? p.hike + 1 : low !== undefined && feel < (at + low) / 2 - 0.08 ? p.hike - 1 : p.hike;
-  const to = clamp(idealSheet(s) + clamp((l - 5) * 0.014 + rate * 0.007, 0, 0.4), 0, 1);
-  return { rudder: steer(s, h), sheet: p.sheet + clamp(to - p.sheet, -0.45 * TICK, 1.2 * TICK), hike, held: crossing || hike === p.hike ? p.held + TICK : 0, need, tack };
+  const hike = crossing ? 0 : p.held < 0.7 ? p.hike : up && feel > (at + up) / 2 - 0.05 ? p.hike + 1 : low !== undefined && feel < (at + low) / 2 - 0.12 ? p.hike - 1 : p.hike;
+  const to = clamp(idealSheet(s) + clamp((l - 10) * 0.014 + rate * 0.007, 0, 0.4), 0, 1);
+  return { rudder: clamp(steer(s, h), -0.6, 0.6), sheet: p.sheet + clamp(to - p.sheet, -0.45 * TICK, 1.2 * TICK), hike, held: crossing || hike === p.hike ? p.held + TICK : 0, need, tack };
 }

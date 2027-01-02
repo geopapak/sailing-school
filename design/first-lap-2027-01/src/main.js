@@ -212,7 +212,7 @@ function split() { if (R.mode === 'live') { const d = r1(V.meet.N.other.gap(L));
 function narrate() {
   const now = performance.now(), e = L.events.find((n) => ['tack', 'gybe'].includes(n)); if (L.events.includes('round')) { say(T(HINT.down), 3.5); return; }
   if (e && now > sticky - 2000) { say(T(SHOW[e]), 3); return; } if (now < sticky || now - hintAt < 2400) return;
-  const s = L.s, l = lee(s), m = l > 14 ? 'ease' : gustAhead(s) ? 'gust' : Math.abs(s.twa) * D < 62 ? 'close' : 'steady'; say(T(SHOW[m]));
+  const s = L.s, l = lee(s), m = l > 14 ? 'ease' : gustAhead(s) ? 'gust' : Math.abs(s.twa) * D < 62 ? 'close' : Math.abs(s.twa) * D > 115 ? 'run' : 'steady'; say(T(SHOW[m]));
 }
 function advise() {
   if (auto) { narrate(); return; } const now = performance.now(), s = L.s;
@@ -220,12 +220,12 @@ function advise() {
   for (const e of L.events) {
     if (e === 'round') say(`${clock(L.up)}.${split()} ${T(HINT.down)}`, 5); else if (e === 'capsize') say(T(HINT.flip), 5.5); else if (e === 'righted') { I.sheet = 0.7; if (!tiller.dataset.on) I.rudder = 0; // a finger that is still there keeps steering
       say(T(HINT.back), 4); }
-    else if (e === 'wide') say(T(HINT.wide), 6); else if (e === 'slam') say(T(SAY.slam), 5); else if (learner && e === 'gybe') say(T(SAY.gybe), 2.2);
+    else if (e === 'wide') say(T(HINT.wide), 6); else if (e === 'slam') say(T(SAY.slam), 5); else if (learner && (e === 'gybe' || e === 'gybeLoose')) say(T(SAY[e]), 2.6);
   }
   const side = /[RL]$/.test(key) ? key.slice(-1) : '', word = side ? key.slice(0, -1) : key, urgent = ['stuck', 'go', 'hold', 'straight', 'heel', 'windward', 'tack'].includes(word);
   if (s.capsized || (now < sticky && !(urgent && learner))) return; if (!learner && !['out', 'stuck', 'go'].includes(word)) { if (hint) say(''); return; }
   const right = (side === 'R') !== (word === 'stuck' && O.tiller); // where the words name the tiller, the side of the finger
-  const text = !word ? '' : DO[word] ? T(DO[word])(right ? 'δεξιά' : 'αριστερά') : word === 'turn' ? T(HINT.turn) : T(SAY[word]);
+  const text = !word ? '' : word === 'windward' && O.hike ? T(SAY.windwardAuto) : DO[word] ? T(DO[word])(right ? 'δεξιά' : 'αριστερά') : word === 'turn' ? T(HINT.turn) : T(SAY[word]);
   if (text !== hint && now - hintAt > (urgent ? 300 : 1300)) { say(text); sticky = Math.min(sticky, now); }
 }
 
@@ -244,7 +244,7 @@ let px = 0; drag(canvas, (e, first) => { if (!afloat()) return; if (!first) view
 /** At the first touch, not at the click: a phone sends no click from a second finger while the first one steers. */
 function tap(b, go) { let fired = false; b.addEventListener('pointerdown', (e) => { if (e.button) return; fired = true; go(); }); b.onclick = (e) => { if (e.detail && fired) { fired = false; return; } go(); }; }
 for (const b of all('[data-hike]')) tap(b, () => { take(); I.hike = +b.dataset.hike; sync(); });
-tap($('#pause'), pause); tap($('#redo'), () => solo(true)); $('#snd').onclick = () => { O.sound = !O.sound; noise.play(O.sound); sync(); heard(); }; tap($('#cam'), flip);
+tap($('#pause'), pause); tap($('#redo'), () => solo(true)); const mute = () => { O.sound = !O.sound; noise.play(O.sound); sync(); heard(); }; $('#snd').onclick = mute; $('#snd').addEventListener('pointerup', (e) => { if (!e.isPrimary) mute(); }); // a second finger makes no click tap($('#cam'), flip);
 function heard() {
   if (!O.sound) { say('Ήχος κλειστός.', 1.5); return; } const from = noise.played;
   setTimeout(() => { if (O.sound && afloat()) say(noise.state === 'running' && noise.played > from ? 'Ήχος ανοιχτός. Δεν ακούς; Δυνάμωσε την ένταση.' : 'Η συσκευή δεν αφήνει τον ήχο να παίξει.', 4); }, 700);
