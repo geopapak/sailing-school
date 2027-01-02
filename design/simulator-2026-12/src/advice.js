@@ -14,11 +14,13 @@ export function advice(s, mind, { rudder = 0, hints = true, autoHike = false, au
   const twa = norm(s.wind.dir - s.psi) * D, off = Math.abs(twa), lean = leeward(s) * D, auto = autoHike ? 'Auto' : '';
   if (s.events.includes('tack')) m.turn = s.t;
   if (s.out) return give('out');
-  if (s.stuck) { m.turn = -99; return give('irons'); }
+  // a slow boat that still answers the tiller is turning, not stuck
+  const round = rudder * s.r > 0 && Math.abs(s.r) * D > 4 && s.u > 0.1, into = rudder * twa > 0.25 || s.r * twa > 0 && Math.abs(s.r) * D > 8;
+  if (s.stuck && !round) { m.turn = -99; return give('irons'); }
   if (hints && lean > (was('heel') ? 17 : 24)) return give('heel' + auto);
   if (hints && lean < (was('windward') ? -8 : -13)) return give('windward' + auto); // easing and hanging out would make this lean worse
   // through the wind: turn on until the sail fills on the other side
-  if (s.t - m.turn < 6) { if (off < 41) return give(hints ? 'tack' : ''); m.turn = -99; }
+  if (s.t - m.turn < (round ? 12 : 6)) { if (off < 41) return give(hints ? 'tack' : ''); m.turn = -99; }
   // almost dead downwind with the sheet out the boom may come over by itself
   if (off < 150 || s.t - m.boom > 25) m.free = true;
   if (off > 160 && s.sheet > LOOSE && m.free) { m.free = false; m.boom = s.t; }
@@ -26,7 +28,6 @@ export function advice(s, mind, { rudder = 0, hints = true, autoHike = false, au
   if (!hints) return give('');
   const g = gustComing(s); if (g && g.id !== m.gust) { m.gust = g.id; m.seen = s.t; }
   if (g && s.t - m.seen < 4) return give('gust' + auto); // each gust once, and then room for the rest
-  const into = rudder * twa > 0.25 || s.r * twa > 0 && Math.abs(s.r) * D > 8; // on the way into the wind, on purpose
   if (off < (was('noGo') ? 41 : 36)) return give(into ? '' : 'noGo');
   if (s.luff && s.off > NEAR) return give('luff');
   if (!autoSheet && s.stall && s.off < -NEAR) return give('stall');

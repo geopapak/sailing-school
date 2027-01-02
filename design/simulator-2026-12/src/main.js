@@ -1,5 +1,6 @@
 import { create, step, upright, TICK, KN, MISSIONS, norm, idealSheet, clamp } from './sim.js';
-import { ORDER, NAME, BRIEF, SAY, SHOW, END, NOTE, UI, SET } from './text.js';
+import { ORDER, NAME, BRIEF, LIGHT, SAY, SHOW, END, NOTE, UI, SET, WORDS } from './text.js';
+import { advice, calmMind } from './advice.js';
 import { pilot, gustAhead, lee, SHOW_SEED } from './pilot.js';
 import { createSound } from './sound.js';
 import { createView } from './view.js';
@@ -7,10 +8,13 @@ const $ = (s) => document.querySelector(s), D = 180 / Math.PI;
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const O = { band: 'teens', mission: 'flat', wind: 10, sheet: false, hike: false, hints: true, tiller: false, buttons: false, sound: false, quality: 'mid' };
 const I = { rudder: 0, sheet: 0.42, hike: 1, left: false, right: false, up: false, down: false };
-let view, s, old, rest = 0, last = 0, state = 'menu', cam = 'chase', track = [], hint = '', hintAt = 0, sticky = 0, frames = [], fps = 0, slowFor = 0, seed = 1, dragging = false, note = 0;
+let view, s, old, rest = 0, last = 0, state = 'menu', cam = 'chase', track = [], hint = '', hintAt = 0, sticky = 0, frames = [], fps = 0, slowFor = 0, seed = 1, dragging = false, note = 0, mind = calmMind;
 let auto = null; // the last input of the autopilot while «Δείξε μου» sails, otherwise null
 const noise = createSound();
 const T = (o) => o[O.band];
+const known = new Set(); // words already explained, for as long as the page is open
+/** The first time a hard word is shown, its meaning comes with it. */
+function explain(text) { for (const [word, means] of WORDS[O.band]) if (!known.has(means) && word.test(text)) { known.add(means); return text.replace(word, (w) => `${w} (${means})`); } return text; }
 const canvas = $('#sea');
 
 function band(b) {
@@ -27,14 +31,14 @@ function menu() {
   panel(`<h1>${T(UI.title)}</h1><p class="lead">${T(UI.lead)}</p>
     <div class="list">${ORDER.map((m) => `<button data-m="${m}"><b>${T(NAME[m])}</b><span>${T(BRIEF[m])}</span></button>`).join('')}</div>
     <section><h2>${T(NAME.free)}</h2><p>${T(BRIEF.free)}</p><div class="row">${free.map(([w, t]) => `<button class="btn alt" data-w="${w}">${t} · ${w} κόμβοι</button>`).join('')}</div></section>
-    <details><summary>Βοήθειες</summary>${options()}</details><p class="small">${T(UI.sea)} ${T(UI.easy)}</p>`);
+    <details><summary>Βοήθειες</summary>${options()}</details><p class="small">${T(UI.sea)} ${T(UI.easy)}</p><p class="small">${O.tiller ? '' : T(UI.tiller)} ${O.sheet ? '' : T(UI.sheet)}</p>`);
   for (const b of document.querySelectorAll('[data-m]')) b.onclick = () => brief(b.dataset.m);
   for (const b of document.querySelectorAll('[data-w]')) b.onclick = () => { O.wind = +b.dataset.w; begin('free'); };
   wire(); demo();
 }
 function brief(m) {
   const touch = matchMedia('(pointer:coarse)').matches, b = O.buttons, wind = SET[O.band].wind[m];
-  panel(`<h1>${T(NAME[m])}</h1><p class="lead">${T(BRIEF[m])}</p><ul class="how"><li><b>Τιμόνι:</b> ${b ? 'κράτα πατημένο ◀ ή ▶' : touch ? 'σύρε αριστερά ή δεξιά' : 'πλήκτρα ← →, ή σύρε'}</li><li><b>Σκότα:</b> ${b ? 'κράτα πατημένο Λάσκαρε ή Μάζεψε' : touch ? 'σύρε κάτω για μάζεμα, πάνω για λασκάρισμα' : '↓ μαζεύω, ↑ λασκάρω'}</li>${O.hike ? '' : `<li><b>Βάρος:</b> ${touch ? 'τρία κουμπιά' : 'πλήκτρα 1, 2, 3'}</li>`}</ul>
+  panel(`<h1>${T(NAME[m])}</h1><p class="lead">${O.hike && O.band === 'teens' && LIGHT[m] || T(BRIEF[m])}</p><ul class="how"><li><b>Τιμόνι:</b> ${b ? 'κράτα πατημένο ◀ ή ▶' : touch ? 'σύρε αριστερά ή δεξιά' : 'πλήκτρα ← →, ή σύρε'}</li><li><b>${explain('Σκότα')}:</b> ${b ? 'κράτα πατημένο Λάσκαρε ή Μάζεψε' : touch ? 'σύρε κάτω για μάζεμα, πάνω για λασκάρισμα' : '↓ μαζεύω, ↑ λασκάρω'}</li>${O.hike ? '' : `<li><b>Βάρος:</b> ${touch ? 'τρία κουμπιά' : 'πλήκτρα 1, 2, 3'}</li>`}</ul>
     <div class="row"><button class="btn" id="go">Ξεκίνα</button><button class="btn alt" id="show">Δείξε μου</button><button class="btn alt" id="back">Πίσω</button></div>`);
   $('#go').onclick = () => { O.wind = wind; begin(m); }; $('#show').onclick = () => { O.wind = wind; begin(m, true); }; $('#back').onclick = menu;
 }
@@ -43,15 +47,15 @@ function fresh(mission, wind) {
 }
 function demo() { fresh('free', 9); I.rudder = 0; }
 function begin(m, show = false) {
-  O.mission = m; seed = show ? SHOW_SEED[m] : (Date.now() & 0xffff) + 1; fresh(m, O.wind); auto = show ? pilot(s, null) : null; I.rudder = 0; I.sheet = 0.42; I.hike = 1; cam = 'chase'; hint = ''; sticky = note = 0;
+  O.mission = m; seed = show ? SHOW_SEED[m] : (Date.now() & 0xffff) + 1; fresh(m, O.wind); auto = show ? pilot(s, null) : null; I.rudder = 0; I.sheet = 0.42; I.hike = 1; cam = 'chase'; hint = ''; sticky = note = 0; mind = calmMind;
   sail(); say(T(show ? SHOW.start : SAY.start), 4);
 }
 function sail() { state = 'play'; $('#panel').hidden = true; $('#hud').hidden = false; sync(); noise.play(O.sound); canvas.focus({ preventScroll: true }); }
 /** «Δείξε μου» starts from here, and any touch of a control gives the boat back. */
-function show() { auto = pilot(s, null); hint = ''; sail(); say(T(SHOW.start), 4); }
+function show() { auto = pilot(s, null); mind = calmMind; hint = ''; sail(); say(T(SHOW.start), 4); }
 function take() { if (!auto || state !== 'play') return; auto = null; I.rudder = 0; hint = ''; sync(); say(T(SAY.yours), 2.5); }
 /** After a capsize: same place, same marks, with the coach's help. */
-function carryOn() { s = old = upright(s); rest = 0; view.reset(MISSIONS[s.mission].marks); I.rudder = 0; I.sheet = 0.8; I.hike = 1; hint = ''; sail(); say(T(SAY.righted), 5); }
+function carryOn() { s = old = upright(s); rest = 0; view.reset(MISSIONS[s.mission].marks); I.rudder = 0; I.sheet = 0.8; I.hike = 1; hint = ''; mind = calmMind; sail(); say(T(SAY.righted), 5); }
 function pause() {
   if (state !== 'play') return; state = 'pause'; letGo(); noise.play(false);
   panel(`<h1>Παύση</h1>${options()}<div class="row"><button class="btn" id="go">Συνέχεια</button>${auto ? '<button class="btn alt" id="mine">Παίζω εγώ</button>' : s.mission === 'free' ? '' : '<button class="btn alt" id="show">Δείξε μου</button>'}<button class="btn alt" id="again">Από την αρχή</button><button class="btn alt" id="stop">Τέλος</button></div>`);
@@ -67,7 +71,7 @@ function finish(how) {
   state = 'end'; letGo(); noise.play(false);
   const nextM = ORDER[ORDER.indexOf(O.mission) + 1], shown = !!auto, over = how === 'capsize', on = how === 'done' && nextM && !shown;
   panel(`<h1>${T(END[shown ? 'show' : how])}</h1>${over || shown ? `<p class="lead">${T(over ? END.capText : END.showText)}</p>` : ''}<canvas id="map" width="640" height="400" role="img" aria-label="Η πορεία σου από ψηλά"></canvas>
-    <p class="key"><i></i> πορεία <i class="hot"></i> κλίση πάνω από 25° <i class="wind"></i> άνεμος</p>${shown ? '' : `<p class="lead">${T(NOTE[over ? 'heel' : lesson()])}</p>`}
+    <p class="key"><i></i> πορεία <i class="hot"></i> κλίση πάνω από 25° <i class="wind"></i> άνεμος</p>${shown ? '' : `<p class="lead">${T(NOTE[over ? s.fell || 'heel' : lesson()])}</p>`}
     <div class="row">${over ? '<button class="btn" id="carry">Συνέχισε από εδώ</button>' : on ? '<button class="btn" id="next">Επόμενη αποστολή</button>' : ''}<button class="btn ${over || on ? 'alt' : ''}" id="again">${shown ? 'Παίζω εγώ' : over ? 'Από την αρχή' : 'Ξανά'}</button><button class="btn alt" id="back">Αποστολές</button></div>`);
   map($('#map')); if ($('#next')) $('#next').onclick = () => brief(nextM); if ($('#carry')) $('#carry').onclick = carryOn; $('#again').onclick = () => begin(O.mission); $('#back').onclick = menu;
 }
@@ -83,29 +87,25 @@ function map(c) {
   x.strokeStyle = '#17262f'; x.lineWidth = 4; x.beginPath(); x.moveTo(605, 18); x.lineTo(605, 62); x.moveTo(594, 50); x.lineTo(605, 63); x.lineTo(616, 50); x.stroke();
 }
 
-function say(text, secs = 0) { if (text === hint) return; hint = text; hintAt = performance.now(); if (secs) sticky = hintAt + secs * 1000; const h = $('#hint'); h.textContent = text; h.hidden = !text; }
+function say(text, secs = 0) { if (text === hint) return; hint = text; hintAt = performance.now(); if (secs) sticky = hintAt + secs * 1000; const h = $('#hint'); h.textContent = explain(text); h.hidden = !text; }
 /** While the game sails by itself it says what it does and why. */
 function narrate() {
   const now = performance.now(), e = s.events.find((n) => ['mark', 'gustOk', 'tack', 'gybe'].includes(n));
   if (e && now > sticky - 2000) { say(T((SHOW[e] ?? SAY[e])), 3); return; }
   if (now < sticky || now - hintAt < 2400) return;
-  const l = lee(s), m = l > 14 ? 'ease' : gustAhead(s) ? 'gust' : auto.hike === 2 && !O.hike ? 'hike' : Math.abs(s.twa) * D < 62 ? 'close' : 'steady';
+  const l = lee(s), m = l > 14 ? 'ease' : gustAhead(s) ? 'gust' : auto.hike === 2 && !O.hike ? 'hike' : Math.abs(s.twa) * D < 62 ? 'close' : Math.abs(s.twa) * D > 115 ? 'run' : 'steady';
   say(T(SHOW[m]));
 }
 function advise() {
   if (auto) { narrate(); return; }
-  const now = performance.now();
+  const now = performance.now(); let key; [key, mind] = advice(s, mind, { rudder: O.tiller ? -I.rudder : I.rudder, hints: O.hints, autoHike: O.hike, autoSheet: O.sheet });
   for (const e of s.events) {
-    if (e === 'slam') say(T(SAY.slam), 6); else if (['mark', 'gustOk', 'gustMiss'].includes(e)) say(T(SAY[e]), 3);
-    else if (O.hints && (e === 'tack' || e === 'gybe')) say(T(SAY[e]), 2.2);
+    if (e === 'slam') say(T(SAY.slam), 6); else if (['mark', 'gustOk', 'gustMiss', 'gustSlow'].includes(e)) say(T(SAY[e]), 3);
+    else if (O.hints && (e === 'gybe' || e === 'gybeLoose')) say(T(SAY[e]), 2.6);
   }
-  if (now < sticky) return;
-  let m = '';
-  if (s.out) m = 'out'; else if (s.irons > 1.5) m = 'irons';
-  else if (O.hints) {
-    if (Math.abs(s.heel) * D > 24) m = 'heel'; else if (Math.abs(s.twa || 1) * D < 36) m = 'noGo'; else if (s.luff) m = 'luff'; else if (s.stall && !O.sheet) m = 'stall'; else if (gustAhead(s)) m = 'gust'; else if (s.u > 1.2) m = 'good';
-  }
-  const text = m ? T(SAY[m]) : ''; if (text !== hint && now - hintAt > (m === 'heel' || m === 'irons' ? 300 : 1300)) say(text);
+  const urgent = ['out', 'irons', 'heel', 'heelAuto', 'windward', 'windwardAuto', 'tack'].includes(key);
+  if (now < sticky && !(urgent && now - hintAt > 1600)) return;
+  const text = key ? T(SAY[key]) : ''; if (text !== hint && now - hintAt > (urgent ? 300 : 1300)) { say(text); sticky = Math.min(sticky, now); }
 }
 
 // ---------- controls ----------
@@ -127,7 +127,9 @@ let px = 0; look(canvas, (e, first) => { if (state !== 'play') return; if (!firs
 /** At the first touch, not at the click: a phone sends no click from a second finger while the first one steers. */
 function tap(b, go) { let done = false; b.addEventListener('pointerdown', (e) => { if (e.button) return; done = true; go(); }); b.onclick = (e) => { if (e.detail && done) { done = false; return; } go(); }; }
 for (const b of document.querySelectorAll('[data-hike]')) tap(b, () => { take(); I.hike = +b.dataset.hike; sync(); });
-$('#pause').onclick = pause; $('#snd').onclick = () => { O.sound = !O.sound; noise.play(O.sound); sync(); heard(); }; tap($('#cam'), flip);
+/** A second finger makes no click: its lift counts. The first finger keeps the click, so that nothing under the new panel is pressed. */
+function press(b, go) { b.onclick = go; b.addEventListener('pointerup', (e) => { if (!e.isPrimary) go(); }); }
+press($('#pause'), pause); press($('#snd'), () => { O.sound = !O.sound; noise.play(O.sound); sync(); heard(); }); tap($('#cam'), flip);
 /** Says if the device really plays, so silence is not a riddle. */
 function heard() {
   if (!O.sound) { say('Ήχος κλειστός.', 1.5); return; }
@@ -154,7 +156,7 @@ addEventListener('blur', () => { if (state === 'play') pause(); });
 const el = { boat: $('#dboat'), tw: $('#dtw'), aw: $('#daw'), sp: $('#sp'), wd: $('#wd'), he: $('#he'), hb: $('#hb'), knob: $('#knob'), sk: $('#sk'), ideal: $('#ideal'), goal: $('#goal'), bar: $('#bar'), gt: $('#gt'), fps: $('#fps'), aws: $('#awline'), gk: $('#gk'), gi: $('#gi'), holds: [...document.querySelectorAll('[data-hold]')] };
 const nf = new Intl.NumberFormat('el', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 function instruments() {
-  const rel = norm(s.wind.dir - s.psi) * D; el.tw.setAttribute('transform', `rotate(${rel.toFixed(1)})`); el.aw.setAttribute('transform', `rotate(${(s.aw.angle * D).toFixed(1)})`); el.boat.setAttribute('transform', `rotate(${(-s.boom * D).toFixed(1)})`);
+  const rel = norm(s.wind.dir - s.psi) * D; el.tw.setAttribute('transform', `rotate(${rel.toFixed(1)})`); el.aw.setAttribute('transform', `rotate(${(s.aw.angle * D).toFixed(1)})`); el.boat.setAttribute('transform', `rotate(${(s.boom * D).toFixed(1)})`);
   el.knob.style.transform = `translateX(${(I.shown * 100).toFixed(1)}%)`; el.sk.style.bottom = `calc(${I.sheet * 100}% - ${I.sheet * 44}px)`;
   el.ideal.hidden = !O.hints; el.ideal.style.bottom = `calc(${idealSheet(s) * 100}% - ${idealSheet(s) * 44 - 19}px)`;
   el.gk.style.bottom = I.sheet * 100 + '%'; el.gi.hidden = !O.hints; el.gi.style.bottom = idealSheet(s) * 100 + '%';

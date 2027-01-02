@@ -18,7 +18,7 @@ function rnd(s) { // mulberry32: [value, next seed]
 // A generic small dinghy with one sail and one sailor.
 const B = {
   mass: 135, crew: 58, sail: 6.2, arm: 2.25, rollI: 170, yawI: 150,
-  drag: 11, dragWave: 26, hullSpeed: 2.7, keel: 540, rudder: 82, yawDamp: 165, windage: 1.1,
+  drag: 11, dragWave: 26, hullSpeed: 2.7, keel: 540, rudder: 110, bite: 0.5, brake: 22, yawDamp: 180, windage: 0.9,
   hikeMax: 1.12, sheetMin: 8 * RAD, sheetMax: 88 * RAD,
 };
 export const CAPSIZE = 75 * RAD;
@@ -69,7 +69,7 @@ export function create({ mission = 'free', wind = 10, gusty = 1, seed = 1 }) {
     mission, seed: seed | 0, gusty, windBase: 0, tws0: wind * KN, t: 0, x: m.start[0], y: m.start[1],
     psi: m.start[2] * RAD, u: 1.4, v: 0, r: 0, heel: 0, p: 0, boom: 40 * RAD, sheet: 45 * RAD, crew: 0, need: 0.6, rudder: 0,
     nextGust: GUSTS, gusts: [], wind: { dir: 0, speed: wind * KN, gust: 0 }, aw: { angle: 1, speed: 0 }, alpha: 0,
-    luff: false, stall: false, irons: 0, capsized: false, next: 0, progress: 0, passing: null, done: false, out: false,
+    luff: false, stall: false, off: 0, irons: 0, stuck: false, slamAt: -99, gybeAt: -99, gustAt: -99, fell: '', capsized: false, next: 0, progress: 0, passing: null, done: false, out: false,
     stats: { maxHeel: 0, irons: 0, tacks: 0, gybes: 0, slams: 0, luff: 0, stall: 0, dist: 0, top: 0 }, events: [],
   };
   for (let i = 0; i < GUSTS; i++) s.gusts.push(spawn(s, i, true));
@@ -87,6 +87,16 @@ export function windAt(s, x, y) {
   }
   return { dir: s.windBase + turn, speed: s.tws0 * k, gust };
 }
+
+const TRIM = 19 * RAD, FLAT = 10 * RAD; // best angle of the sail to the wind, and the lean from which the sheet is eased
+export const FLAP = 15 * RAD; // below this angle the sail is seen to flap, so «just stops flapping» is close to the best trim
+export const NEAR = 6 * RAD; // this close to the yellow mark is good trim
+export const LOOSE = 40 * RAD; // in a gybe the boom should have less than this to run
+/** Lean away from the wind, in radians. Below zero the boat leans towards the wind, and easing would make it worse.
+ *  With the wind from behind the side of the sail decides: the bow may swing past the wind while the sail stays. */
+export const leeward = (s) => { const w = norm(s.wind.dir - s.psi); return -s.heel * (Math.sign(Math.abs(w) > 120 * RAD && s.boom ? s.boom : w) || 1); };
+/** Where the sheet belongs. Stuck head to wind it is eased: a sail that is hard in keeps the boat there. */
+const trim = (s) => s.stuck ? 48 * RAD : clamp(Math.abs(s.aw.angle) - TRIM + Math.max(0, leeward(s) - FLAT) * 1.6, B.sheetMin, B.sheetMax);
 
 const lift = (a) => a < 25 * RAD ? 1.4 * Math.sin(Math.PI / 2 * a / (25 * RAD))
   : a < 40 * RAD ? lerp(1.4, 1, (a - 25 * RAD) / (15 * RAD)) : Math.cos((a - 40 * RAD) / (50 * RAD) * Math.PI / 2);
@@ -113,7 +123,7 @@ export function step(prev, input, dt = TICK) {
 
   // sail: the boom lies downwind until the sheet stops it
   let sheetTo = B.sheetMin + clamp(input.sheet, 0, 1) * (B.sheetMax - B.sheetMin);
-  if (input.autoSheet) sheetTo = clamp(Math.abs(beta) - 19 * RAD + Math.max(0, Math.abs(s.heel) - 17 * RAD) * 1.6, B.sheetMin, B.sheetMax);
+  if (input.autoSheet) sheetTo = trim(s);
   s.sheet += clamp(sheetTo - s.sheet, -1.1 * dt, 1.6 * dt);
   const was = Math.sign(s.boom) || s.side;
   let rel = beta * was;
@@ -124,14 +134,14 @@ export function step(prev, input, dt = TICK) {
   s.boom += clamp(free - s.boom, -swing, swing);
   if (Math.abs(s.boom) > s.sheet) s.boom = clamp(s.boom, -s.sheet, s.sheet);
   if (before && Math.sign(s.boom) !== Math.sign(before) && Math.abs(beta) > Math.PI / 2) {
-    const hard = s.sheet > 40 * RAD && w.speed > 3.3;
-    s.stats.gybes++; s.events.push(hard ? 'slam' : 'gybe');
-    if (hard) { s.stats.slams++; s.p += Math.sign(before) * 0.35; }
+    const loose = s.sheet > LOOSE, hard = loose && w.speed > 3.3;
+    s.stats.gybes++; s.gybeAt = s.t; s.events.push(hard ? 'slam' : loose ? 'gybeLoose' : 'gybe');
+    if (hard) { s.stats.slams++; s.slamAt = s.t; s.p += Math.sign(before) * 0.35; }
   }
   const attack = norm(beta - s.boom), a = Math.abs(attack), side = Math.sign(attack) || 1;
   const aa = a > Math.PI / 2 ? Math.PI - a : a;
   s.alpha = attack;
-  s.luff = aa < 5 * RAD && Math.abs(beta) < 160 * RAD;
+  s.luff = aa < FLAP && Math.abs(beta) < 160 * RAD;
   s.stall = aa > 34 * RAD && Math.abs(beta) < 115 * RAD;
   const q = 0.5 * 1.225 * va * va * B.sail * Math.cos(s.heel);
   const cl = lift(aa) * clamp(aa / (4 * RAD), 0, 1) * (a > Math.PI / 2 ? -1 : 1), cd = 0.06 + 0.1 * cl * cl + 1.15 * Math.sin(aa) ** 2;
@@ -145,19 +155,20 @@ export function step(prev, input, dt = TICK) {
   const drag = (B.drag * s.u * Math.abs(s.u) * (1 + Math.abs(s.heel) * 0.5) + B.dragWave * over * over * Math.sign(s.u)) * chop;
   const grip = B.keel * (0.5 + Math.abs(s.u)) * (0.35 + 0.65 * hc);
   s.rudder += clamp(clamp(input.rudder, -1, 1) - s.rudder, -5 * dt, 5 * dt);
-  const helm = B.rudder * s.rudder * s.u * Math.abs(s.u) * (0.3 + 0.7 * hc);
+  // the blade turns best a little before the end of its travel; past that it mostly brakes
+  const helm = B.rudder * s.rudder * (1 + B.bite * (1 - s.rudder * s.rudder)) * s.u * Math.abs(s.u) * (0.3 + 0.7 * hc);
   const luffing = -drive * B.arm * Math.sin(s.heel) * 0.62; // a heeled boat turns up into the wind
   const r = s.r;
-  s.u += ((drive - drag - Math.abs(s.rudder) * 5 * s.u * Math.abs(s.u)) / B.mass + r * s.v) * dt;
+  s.u += ((drive - drag - B.brake * s.rudder * s.rudder * s.u * Math.abs(s.u)) / B.mass + r * s.v) * dt;
   s.v += (push / B.mass - r * s.u - grip * s.v / B.mass) * dt;
-  s.r += (helm + luffing - B.yawDamp * r * (1 + Math.abs(s.u))) / B.yawI * dt;
+  s.r += (helm + luffing - B.yawDamp * r * (0.1 + Math.abs(s.u) + 0.35 * s.u * s.u)) / B.yawI * dt;
 
   // balance: sail against hull and sailor
   const up = Math.sign(norm(w.dir - s.psi)) || 1;
   s.need = -(push * B.arm) / (B.crew * 9.81) * up; // how far out, to windward, the sailor would balance the sail
   let out = HIKE[clamp(Math.round(input.hike || 0), 0, 2)] * up;
   out *= clamp(1 - (s.heel * up - 5 * RAD) / (12 * RAD), 0, 1); // nobody hangs out of a boat that leans on them
-  if (input.autoHike) out = clamp(-(push * B.arm) / (B.crew * 9.81) - s.heel * 1.6 - s.p * 0.5, -B.hikeMax, B.hikeMax);
+  if (input.autoHike) out = clamp((-(push * B.arm) / (B.crew * 9.81) - s.heel * 1.6 - s.p * 0.5) * up, HIKE[0], B.hikeMax) * up;
   s.crew += clamp(out - s.crew, -1.5 * dt, 1.5 * dt);
   const h = Math.abs(s.heel), gz = h < 1.15 ? 0.21 * Math.sin(h / 1.15 * Math.PI) : -0.1 * (h - 1.15);
   const slope = (wave(s.x + cos, s.y - sin, s.t, hgt, s.windBase) - wave(s.x - cos, s.y + sin, s.t, hgt, s.windBase)) / 2;
@@ -175,15 +186,18 @@ export function step(prev, input, dt = TICK) {
   s.twa = twa;
   const speed = Math.hypot(vx, vy);
   s.irons = Math.abs(twa) < 38 * RAD && s.u < 0.5 ? s.irons + dt : 0;
+  s.stuck = s.stuck ? Math.abs(twa) < 43 * RAD && s.u < 1.2 : s.irons > 1.5; // until the bow is well out, not until the limit
   const st = s.stats;
   st.dist += speed * dt; st.top = Math.max(st.top, s.u); st.maxHeel = Math.max(st.maxHeel, Math.abs(s.heel));
   if (s.irons > 1) st.irons += dt;
-  if (s.luff) st.luff += dt;
-  if (s.stall) st.stall += dt;
+  s.off = s.sheet - trim(s); // how far the sheet is from where it belongs; above zero it is too loose
+  if (s.luff && s.off > NEAR) st.luff += dt; // a sail eased on purpose, to keep the boat flat, also flaps
+  if (s.stall && s.off < -NEAR) st.stall += dt;
   const far = Math.hypot(s.x, s.y - 40);
   s.out = far > BAY;
   if (far > BAY + 25) { const k = (BAY + 25) / far; s.x *= k; s.y = 40 + (s.y - 40) * k; }
-  if (Math.abs(s.heel) > CAPSIZE) { s.capsized = true; s.events.push('capsize'); return s; }
+  if (w.speed > s.tws0 * 1.12) s.gustAt = s.t;
+  if (Math.abs(s.heel) > CAPSIZE) { s.capsized = true; s.fell = s.t - s.slamAt < 6 ? 'slam' : s.t - s.gybeAt < 6 ? 'gybe' : leeward(s) < 0 ? 'windward' : s.t - s.gustAt < 3 ? 'heel' : 'lean'; s.events.push('capsize'); return s; }
 
   // missions
   const m = MISSIONS[s.mission];
@@ -196,7 +210,7 @@ export function step(prev, input, dt = TICK) {
         if (s.passing.t > 1.5) {
           const ok = s.passing.heel < 25 * RAD && !s.passing.slow;
           if (ok) s.progress++;
-          s.events.push(ok ? 'gustOk' : 'gustMiss');
+          s.events.push(ok ? 'gustOk' : s.passing.heel < 25 * RAD ? 'gustSlow' : 'gustMiss');
         }
         s.passing = null;
       }
@@ -213,9 +227,9 @@ export function upright(s) {
   const side = Math.sign(norm(s.wind.dir - s.psi)) || 1;
   return {
     ...s, capsized: false, events: [], psi: norm(s.wind.dir - side * Math.PI / 2), twa: side * Math.PI / 2, side, u: 1, v: 0, r: 0, heel: 0, p: 0,
-    boom: side * 65 * RAD, sheet: 70 * RAD, crew: 0.3 * side, rudder: 0, alpha: 0, aw: { angle: side * 1.3, speed: s.wind.speed }, luff: false, stall: false, irons: 0, passing: null,
+    boom: side * 65 * RAD, sheet: 70 * RAD, crew: 0.3 * side, rudder: 0, alpha: 0, aw: { angle: side * 1.3, speed: s.wind.speed }, luff: false, stall: false, irons: 0, stuck: false, slamAt: -99, gybeAt: -99, gustAt: -99, fell: '', passing: null,
   };
 }
 
 /** Best sheet for the player's guide, 0..1, the same rule as the automatic sheet. */
-export const idealSheet = (s) => (clamp(Math.abs(s.aw.angle) - 19 * RAD + Math.max(0, Math.abs(s.heel) - 17 * RAD) * 1.6, B.sheetMin, B.sheetMax) - B.sheetMin) / (B.sheetMax - B.sheetMin);
+export const idealSheet = (s) => (trim(s) - B.sheetMin) / (B.sheetMax - B.sheetMin);

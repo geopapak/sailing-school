@@ -1,4 +1,4 @@
-// node --test design/simulator-2026-12/v3/src/*.check.mjs : what is said, and what happens to somebody who does it
+// node --test design/simulator-2026-12/src/*.check.mjs : what is said, and what happens to somebody who does it
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { create, step, norm, idealSheet, leeward, TICK, KN } from './sim.js';

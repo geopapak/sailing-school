@@ -1,7 +1,7 @@
 // The 3D bay. Everything is drawn by code: no images, models or fonts are loaded.
 // three: x east, y up, z south. The simulation is never changed from here.
 import * as THREE from 'three';
-import { WAVES, wave, waveHeight, GUSTS } from './sim.js';
+import { WAVES, wave, waveHeight, GUSTS, FLAP } from './sim.js';
 
 const SUN = new THREE.Vector3(-0.80, 0.46, 0.38).normalize();
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -282,7 +282,7 @@ function boat() {
 
   return { all, glow(eye) { rig.getWorldQuaternion(turn); face.set(1, 0, 0).applyQuaternion(turn); const sunSide = face.dot(SUN), mySide = face.dot(eye) / eye.length(); sm.emissiveIntensity = THREE.MathUtils.clamp(0.2 - Math.sign(mySide) * sunSide * Math.min(1, Math.abs(mySide) * 6) * 0.34, 0.1, 0.46); }, setColor(c) { const t = sailPicture(c); sm.map.dispose(); sm.map = sm.emissiveMap = t; stripe.color.set(c); }, pose(s, time) {
     rud.rotation.y = s.rudder * 0.6; rig.rotation.y = -s.boom;
-    const p = g.attributes.position, side = -Math.sign(s.alpha) || 1, power = THREE.MathUtils.clamp(Math.abs(s.alpha) / 0.2, 0, 1), flap = (1 - power) * 0.24 + (s.stall ? 0.012 : 0), va = s.aw.speed;
+    const p = g.attributes.position, side = -Math.sign(s.alpha) || 1, angle = Math.abs(s.alpha), power = THREE.MathUtils.clamp(angle / 0.2, 0, 1), flap = (0.07 + 0.17 * Math.max(0, 1 - angle / FLAP)) * THREE.MathUtils.smoothstep(FLAP * 1.06 - angle, 0, FLAP * 0.08) + (s.stall ? 0.012 : 0), va = s.aw.speed;
     const at = (u, v) => { // u along the boom, v up the mast
       // a full leech, the deepest part 43% behind the mast, and a top that opens to leeward
       const chord = FOOT * (1 - v) + 0.42 * Math.sin(Math.PI * v ** 0.85) + 0.12 * v, twist = side * power * (0.03 + 0.21 * v), si = Math.sin(twist), co = Math.cos(twist);
