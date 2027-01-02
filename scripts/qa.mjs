@@ -1,10 +1,10 @@
 // One command for every check. One line per step; full output only for failures.
 import { spawnSync } from 'node:child_process';
 
-const steps = ['typecheck', 'lint', 'test', 'content', 'build', 'size', 'e2e'];
+const steps = ['typecheck', 'lint', 'test', 'content', 'build', 'build:trial', 'size', 'e2e'];
 const failed = [];
 for (const step of steps) {
-  if ((step === 'size' || step === 'e2e') && failed.includes('build')) {
+  if ((step === 'size' || step === 'e2e') && failed.some((f) => f.startsWith('build'))) {
     console.log(`SKIP ${step} (build failed)`);
     continue;
   }

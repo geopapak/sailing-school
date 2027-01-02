@@ -22,7 +22,7 @@ const html = [
 ];
 
 export default defineConfig(
-  { ignores: ['dist', 'design', 'e2e/.out', '.claude'] },
+  { ignores: ['dist', 'dist-trial', 'design', 'e2e/.out', '.claude'] },
   ts.configs.recommended,
   {
     files: ['src/**/*.{ts,tsx}'],

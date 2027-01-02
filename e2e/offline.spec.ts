@@ -1,48 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { createServer, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test as base, type BrowserContext, type Page } from '@playwright/test';
-import { headersFor, parseHeaders } from '../scripts/headers.mjs';
-
-const TYPES: Record<string, string> = {
-  html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png',
-  json: 'application/json', webmanifest: 'application/manifest+json',
-};
-const PACK = '/content/el-kids-wind-0123456789ab.json';
-const rules = parseHeaders(readFileSync('public/_headers', 'utf8'));
-
-/** The built app with production headers, and a version that can change. */
-interface Site { url: string; version: number; hits: string[]; server: Server }
-const test = base.extend<{ site: Site }>({
-  site: async ({}, use) => {
-    const site = { version: 1, hits: [] as string[], url: '' } as Site;
-    site.server = createServer((req, res) => {
-      const path = (req.url ?? '/').split('?')[0]!;
-      site.hits.push(path);
-      for (const [k, v] of Object.entries(headersFor(rules, path))) res.setHeader(k, v);
-      const file = path === '/' ? '/index.html' : path;
-      res.setHeader('Content-Type', TYPES[file.split('.').at(-1)!] ?? 'text/plain');
-      if (path === PACK) return res.end('{"pack":1}');
-      let body: Buffer | string;
-      try {
-        body = readFileSync(`dist${file}`);
-      } catch {
-        res.statusCode = 404;
-        return res.end('no');
-      }
-      const v = `v${site.version}`;
-      if (file === '/index.html') body = body.toString().replace('<head>', `<head><meta name="version" content="${v}">`);
-      if (file === '/sw.js') body = body.toString().replace(/(url:"index\.html",revision:")\w+"/, `$1${v}"`);
-      return res.end(body);
-    });
-    await new Promise<void>((done) => site.server.listen(0, 'localhost', done));
-    site.url = `http://localhost:${(site.server.address() as AddressInfo).port}/`;
-    await use(site);
-    site.server.closeAllConnections();
-    site.server.close();
-  },
-});
+import { expect, type BrowserContext, type Page } from '@playwright/test';
+import { breakDevice, controlled, PACK, test, type Site } from './site.ts';
 
 const title = (page: Page) => page.getByRole('heading', { level: 1 });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -60,7 +19,6 @@ async function make(page: Page, text: Age = '18+') {
   await button(page, 'Έτοιμο').click();
   await expect(title(page)).toHaveText(HOME[text]);
 }
-const controlled = (page: Page) => expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 /** The browser has fetched the next version and keeps it waiting. */
 async function nextVersion(site: Site, page: Page) {
   site.version += 1;
@@ -76,15 +34,6 @@ async function toSettingsAndBack(page: Page, text: Age = '18+') {
   await button(page, text === '18+' ? '← Ενότητες' : '← Χάρτης').click();
   await expect(title(page)).toHaveText(HOME[text]);
 }
-const breakDevice = (page: Page) =>
-  page.evaluate(() => {
-    IDBDatabase.prototype.transaction = () => {
-      throw new DOMException('no', 'UnknownError');
-    };
-    IDBFactory.prototype.open = () => {
-      throw new DOMException('no', 'UnknownError');
-    };
-  });
 const asIcon = (context: BrowserContext) =>
   context.addInitScript(() => {
     const real = window.matchMedia.bind(window);
@@ -96,9 +45,7 @@ test('after the first visit it starts without a network, with what was opened', 
   await controlled(page);
   await make(page);
   expect(await page.evaluate((p) => fetch(p).then((r) => r.text()), PACK)).toBe('{"pack":1}');
-  // The server is gone: stronger than the browser's offline switch.
-  site.server.closeAllConnections();
-  await new Promise((done) => site.server.close(done));
+  await site.stop();
   await page.goto(site.url);
   await expect(title(page)).toHaveText('Ποιο σκάφος;');
   await page.locator('.isle').click();
