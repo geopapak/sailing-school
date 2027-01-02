@@ -85,7 +85,7 @@ export function ArrowScene({ s, live, word }: { s: Arrow; live: Live; word: Word
               <g transform={`rotate(${x.to})`}>{streams[x.id]}</g>
             </At>
             {lines(odd ? `${name}: ${live.odd ?? ''}` : ok ? `✓ ${name}` : name).map((t, n) => (
-              <Label key={n} x={inside(cx, t)} y={cy + 64 + n * 17}>
+              <Label key={n} x={inside(cx, t)} y={cy + 64} line={n}>
                 {t}
               </Label>
             ))}
@@ -269,7 +269,7 @@ export function SailsScene({ kids, word }: { kids: boolean; word: Word }) {
             <SeaBoat h={h} boom={boom} k={1.75} sheet tight={!kids && i === 2} />
           </At>
           {word(`pic.sail.${i as 0 | 1 | 2}`).split(' ').map((w, n) => (
-            <Label key={w} x={62 + i * 118} y={218 + n * 18}>
+            <Label key={w} x={62 + i * 118} y={218} line={n}>
               {w}
             </Label>
           ))}
@@ -328,9 +328,11 @@ export function CompareScene({ kind, p, word }: { kind: Manoeuvre; p: number; wo
 const SEA = `M-180 232q22-10 45 0${'t45 0'.repeat(15)}V900H-180Z`;
 /** From behind: the boom is at head height until you duck. */
 export const CallsScene = memo(function CallsScene({ s, kids, word }: { s: Calls; kids: boolean; word: Word }) {
-  const duck = s.said.includes('duck');
+  const duck = s.said.includes('duck') && s.swing < 1;
   const bx = f(182 + 96 * (2 * s.swing - 1));
-  const y = duck ? 168 : 116; // head
+  // Sits on the side away from the sail, ducks while the boom goes over, then sits on the other side.
+  const y = duck ? 168 : 138; // head
+  const across = f(-102 * s.swing);
   const jacket = duck ? [206, 214, 252, 222, 240, 212] : [212, 222, 244, 226, 238, 218];
   return (
     <>
@@ -338,14 +340,16 @@ export const CallsScene = memo(function CallsScene({ s, kids, word }: { s: Calls
       <path d={`M182 30L${bx} 126L182 122Z`} fill="var(--sail)" stroke="var(--ink)" strokeWidth="2.5" />
       <path d={`M182 124L${bx} 128`} stroke="var(--ink)" strokeWidth="7" strokeLinecap="round" />
       {s.said.includes('sheet') && <path d={`M${f(182 + (bx - 182) * 0.6)} 127L196 190`} stroke="var(--hot)" strokeWidth="3" />}
-      <path d={`M${jacket[0]} 196L${jacket[1]} ${y + 20}H${jacket[2]}L250 196Z`} fill="#f2811d" {...INK} />
-      <path d={`M${jacket[3]} ${y + 24}V192M${jacket[4]} ${y + 24}V192M${jacket[5]} ${y + 40}H250`} stroke="var(--ink)" strokeWidth="2" />
-      {kids && <path d="M222 196Q231 206 240 196" fill="none" stroke="var(--ink)" strokeWidth="2.5" />}
-      <circle cx="233" cy={y} r="16" fill={SKIN} {...INK} />
-      <path d={`M218 ${y - 5}Q233 ${y - 24} 248 ${y - 5}`} fill="#5a3a1c" {...INK} />
+      <g transform={`translate(${across})`}>
+        <path d={`M${jacket[0]} 196L${jacket[1]} ${y + 20}H${jacket[2]}L250 196Z`} fill="#f2811d" {...INK} />
+        <path d={`M${jacket[3]} ${y + 24}V192M${jacket[4]} ${y + 24}V192M${jacket[5]} ${y + 40}H250`} stroke="var(--ink)" strokeWidth="2" />
+        {kids && <path d="M222 196Q231 206 240 196" fill="none" stroke="var(--ink)" strokeWidth="2.5" />}
+        <circle cx="233" cy={y} r="16" fill={SKIN} {...INK} />
+        <path d={`M218 ${y - 5}Q233 ${y - 24} 248 ${y - 5}`} fill="#5a3a1c" {...INK} />
+      </g>
       <path d="M104 192H262L244 236H122Z" fill="var(--hull)" {...INK} strokeWidth="3" />
       <path d={SEA} fill="var(--sea)" stroke="var(--deep)" strokeWidth="3" />
-      {s.said.includes('shout') && (
+      {s.said.includes('shout') && !s.swing && (
         <g className="bubble">
           <path
             d="M262 62H350Q356 62 356 68V92Q356 98 350 98H284L262 108L266 98Q258 97 258 90V68Q258 62 264 62Z"

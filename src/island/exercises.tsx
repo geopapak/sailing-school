@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useState, type ComponentType, type ReactNode
 import type { ExerciseId, LessonStep } from '../content/types';
 import { NO_GO, norm } from '../games/wind/physics';
 import { Speed, TapButton, TurnPad, HoldButton, still, useHolds, useLoop, useTurning, useWhen, type Holds, type Turning } from './controls';
+import { Label } from './draw';
 import { useIsle } from './isle';
 import { ArrowScene, CallsScene, CircleScene, CompareScene, HarboursScene, SailScene, SailsScene, SidesScene, UpwindScene } from './scenes';
 import * as T from './tries';
@@ -196,12 +197,17 @@ function TrimExercise({ step, found, onFound, children }: ExerciseProps) {
   });
 }
 function StopExercise({ step, found, onFound, children }: ExerciseProps) {
-  const { text, word } = useIsle();
-  const { s, holds, demo, pause } = useRun(T.stop, T.stepStop, T.pilot.stop, { found, onFound });
+  const { band, text, word } = useIsle();
+  const { s, holds, demo, pause } = useRun(() => T.stop(band), T.stepStop, T.pilot.stop, { found, onFound });
   const state = T.stopSay(s);
   return children({
     size: [360, 300],
-    scene: <SailScene s={s} k={2.2} word={word} />,
+    scene: (
+      <>
+        <SailScene s={s} k={2.2} word={word} />
+        <Label x={180} y={286}>{word('pic.boom')}</Label>
+      </>
+    ),
     say: (state && step.live[state]) || '',
     controls: (
       <>

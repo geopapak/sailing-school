@@ -171,27 +171,42 @@ export interface Stop {
   boom: number;
   speed: number;
   way: number;
-  eased: boolean; // let the sail out on a run, where it only pushes more
+  eased: boolean; // let the sail out where it only pushes more
+  empties: number; // the widest angle where a sail let out loses all its wind
   done: boolean;
 }
-export const stop = (): Stop => ({ h: 172, boom: 82, speed: 0.75, way: 0, eased: false, done: false });
+/** The bigger the boat, the earlier the shrouds hold its boom: from 13 on it has to point closer to stop. */
+const EMPTIES: Record<AgeBand, number> = { kids: 90, teens: 76, adults: 76 };
+/** Past that angle the sail always keeps this much push. */
+const LEFT = 0.25;
+/** So close to the wind line the next turn is a gybe. The exercise starts just short of it. */
+const GYBE = 175;
+export const stop = (band: AgeBand): Stop => ({
+  h: 172, boom: 82, speed: 0.75, way: 0, eased: false, empties: EMPTIES[band], done: false,
+});
 export function stepStop(s: Stop, dt: number, { steer, sheet }: Hands): Stop {
   const h = clamp(s.h + steer * 50 * clamp(s.speed / STEERAGE, 0, 1) * dt, 20, 179);
   const boom = clamp(s.boom + sheet * SHEET * dt, ...BOOM);
-  const target = drive(h, boom);
+  const target = h > s.empties ? Math.max(LEFT, drive(h, boom)) : drive(h, boom);
   const speed = s.speed + (target - s.speed) * (target > s.speed ? 1 : 0.7) * dt;
   return {
+    ...s,
     h,
     boom,
     speed,
     way: s.way + speed * dt,
-    eased: h > 120 && (s.eased || sheet > 0),
+    eased: h > s.empties && (s.eased || sheet > 0),
     // Stopped the right way: outside the no-go zone, with a sail that has let the wind go.
-    done: s.done || (h >= NO_GO && speed < 0.12 && sailState(h, boom) === 'luff'),
+    done: s.done || (h >= NO_GO && h <= s.empties && speed < 0.12 && sailState(h, boom) === 'luff'),
   };
 }
-export const stopSay = (s: Stop) =>
-  s.h < NO_GO ? 'zone' : s.eased ? 'pushing' : sailState(s.h, s.boom) === 'luff' ? 'slowing' : null;
+export function stopSay(s: Stop) {
+  if (s.h < NO_GO) return 'zone';
+  if (s.h > GYBE) return 'gybe'; // turned toward the boom
+  const empty = sailState(s.h, s.boom) === 'luff';
+  if (s.h > s.empties) return s.eased || empty ? 'pushing' : null;
+  return empty ? 'slowing' : null;
+}
 
 /* ---------- W5, first: upwind ---------- */
 export const CHART = { w: 360, h: 340, buoy: [180, 52], start: [180, 304, 60], speed: 62, near: 26 } as const;
@@ -310,9 +325,9 @@ export function stepCalls(s: Calls, dt: number): Calls {
 export const pilot = {
   trim: (s: Trim): Hands => ({
     steer: 0,
-    sheet: !s.luffed ? 1 : sailState(s.h, s.boom) === 'luff' || s.boom > 50 ? -1 : 0,
+    sheet: !s.luffed ? 1 : sailState(s.h, s.boom) === 'luff' ? -1 : 0,
   }),
-  stop: (s: Stop): Hands => ({ steer: s.h > 88 ? -0.6 : 0, sheet: s.h > 100 ? 0 : 1 }),
+  stop: (s: Stop): Hands => ({ steer: s.h > s.empties - 8 ? -0.6 : 0, sheet: s.h > 100 ? 0 : 1 }),
   upwind: (s: Upwind): Hands => {
     if (s.stuck > HOLD) return { steer: 0, sheet: 0, unstick: true };
     const b = bearing(s);

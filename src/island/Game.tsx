@@ -64,7 +64,7 @@ export function Intro({ mode }: { mode: Mode }) {
         <Waits review={pack.game.review} />
       </Top>
       <Title>{useStageName(mode)}</Title>
-      <div className="two">
+      <div className="two intro">
         <svg className="sea" viewBox="0 0 360 300" aria-hidden="true">
           {mode === 'trim' ? (
             <At x={170} y={150}>

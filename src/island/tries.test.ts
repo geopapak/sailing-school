@@ -67,13 +67,27 @@ test('trim: needs a luff first, then the right trim held', () => {
   expect(play(T.trim(), (x) => T.stepTrim(x, DT, T.pilot.trim(x)), 20).t).toBeLessThan(8);
 });
 
-test('stop: easing alone never stops a boat on a run; turning first does', () => {
-  const eased = play(T.stop(), (x) => T.stepStop(x, DT, { steer: 0, sheet: 1 }), 60);
+test.each(BANDS)('stop: easing alone never stops a boat on a run; turning first does: %s', (band) => {
+  const eased = play(T.stop(band), (x) => T.stepStop(x, DT, { steer: 0, sheet: 1 }), 60);
   expect(eased.s.done).toBe(false);
   expect(T.stopSay(eased.s)).toBe('pushing');
-  const turned = play(T.stop(), (x) => T.stepStop(x, DT, T.pilot.stop(x)), 20);
-  expect(turned.t).toBeLessThan(12);
-  expect(turned.s.h).toBeGreaterThanOrEqual(NO_GO);
+  const turned = play(T.stop(band), (x) => T.stepStop(x, DT, T.pilot.stop(x)), 20);
+  expect(turned.t).toBeLessThan(14);
+  // Between close hauled and a beam reach. Older sailors have shrouds, so they point closer.
+  expect(turned.s.h).toBeGreaterThan(50);
+  expect(turned.s.h).toBeLessThan(band === 'kids' ? 90 : 76);
+});
+
+test('stop: a boat that turns toward its boom is told so, and never stops there or on a beam reach', () => {
+  const wrong = play(T.stop('kids'), (x) => T.stepStop(x, DT, { steer: 1, sheet: 0 }), 20).s;
+  expect(wrong.done).toBe(false);
+  expect(T.stopSay(wrong)).toBe('gybe');
+  const back = play(wrong, (x) => T.stepStop(x, DT, { steer: -1, sheet: 0 }), 1).s;
+  expect(T.stopSay(back)).not.toBe('gybe');
+  const beam = play({ ...T.stop('teens'), h: 95 }, (x) => T.stepStop(x, DT, { steer: 0, sheet: 1 }), 30).s;
+  expect(beam.done).toBe(false);
+  expect(T.stopSay(beam)).toBe('pushing');
+  expect(beam.speed).toBeGreaterThan(0.2); // enough for the rudder to bite
 });
 
 test('upwind: straight at the buoy gets stuck, zigzag arrives', () => {

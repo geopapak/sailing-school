@@ -27,7 +27,7 @@ export const EXERCISES = {
   harbours: ['off', 'zone', 'close', 'beam', 'broad', 'run'], // W3: sail to each harbour
   sides: ['port', 'starboard', 'zone', 'close', 'beam', 'broad', 'run'], // W3, adults: both tacks
   trim: ['right', 'luffing', 'tight'], // W4, first
-  stop: ['pushing', 'slowing', 'zone'], // W4, second: stop from a run
+  stop: ['pushing', 'gybe', 'slowing', 'zone'], // W4, second: stop from a run. gybe: turned toward the boom
   upwind: ['zone', 'straight', 'tack', 'stuck'], // W5, first
   compare: ['tack', 'gybe'], // W5, second
   calls: ['shout', 'duck', 'sheet', 'first'], // W5, third. first: something was pressed before telling the others

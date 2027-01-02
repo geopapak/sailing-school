@@ -93,6 +93,9 @@ input[type="range"] { width: 100%; min-height: var(--tap); margin: 0; accent-col
 .try .keep { margin: 0 0 8px; }
 .try .keep[hidden] { display: block; visibility: hidden; }
 
+/* before a stage: what the game leaves out is read before «start», and both fit a phone */
+@media (orientation: portrait) { .intro .sea { --z: 0.8; max-height: 32dvh; } }
+
 /* playing: the chart and the buttons are on the screen together */
 .play { display: grid; gap: 8px; grid-template: "sea" minmax(150px, 1fr) "hand" auto / minmax(0, 1fr); height: var(--whole); }
 .play .sea { grid-area: sea; height: 100%; }

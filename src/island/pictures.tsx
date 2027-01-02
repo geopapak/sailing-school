@@ -84,7 +84,8 @@ function art(id: PictureId, word: Word): ReactNode {
     case 'turn-then-ease':
       return (
         <>
-          <Boat x={130} y={86} h={180} boom={85} k={1.5} />
+          {/* It turns away from its boom. Toward it would be a gybe. */}
+          <Boat x={130} y={86} h={172} boom={82} k={1.5} />
           <Boat x={238} y={90} h={80} boom={78} k={1.5} />
           <Turn d="M165 90H188M180 82L189 90 180 98" />
         </>

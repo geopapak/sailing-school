@@ -13,8 +13,9 @@ export const around = (deg: number, r: number) => [Math.sin(rad(deg)) * r, -Math
 export const At = ({ x, y, children }: { x: number; y: number; children: ReactNode }) => (
   <g transform={`translate(${f(x)} ${f(y)})`}>{children}</g>
 );
-export const Label = ({ x, y, look = '', children }: { x: number; y: number; look?: string; children: ReactNode }) => (
-  <text className={`lbl halo ${look}`} x={f(x)} y={f(y)}>
+/** `line`: 1 for the second line of a name. Counted in letters, because they stay big when the picture shrinks. */
+export const Label = ({ x, y, line = 0, look = '', children }: { x: number; y: number; line?: number; look?: string; children: ReactNode }) => (
+  <text className={`lbl halo ${look}`} x={f(x)} y={f(y)} dy={line ? `${line * 1.15}em` : undefined}>
     {children}
   </text>
 );
