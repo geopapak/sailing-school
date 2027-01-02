@@ -165,7 +165,7 @@ function step(g, dt, steer, sheet) {
 }
 function unstick(g) { const s = Math.sign(g.side) || 1; g.h = norm(g.w + s * 62); g.side = s * 62; g.boom = idealBoom(62); g.speed = .12; g.stuck = 0; }
 const STEER = { start: [60, 330, 90], buoys: [[280, 330], [90, 200]], V: 40, shift: 0 };
-const TRIM = [90, 55, 150];
+const TRIM = [90, 55, 170];
 const bearingAngle = g => { const b = g.course.buoys[g.next]; return Math.abs(norm(Math.atan2(b[0] - g.x, g.y - b[1]) * 180 / Math.PI - g.w)); };
 window.__sim = { newGame, step, drive, sailState, idealBoom, COURSE, norm, unstick };
 

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="el" data-band="kids">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Πρωτότυπο: το νησί του ανέμου</title>
+<meta name="claude:search" content="Clickable prototype in Greek of a sailing lesson island for ages 8–12, 13–17 and adults. Five short try-first lessons about wind, points of sail, sail trim, tacking and gybing, then a small steering game and a quiz. A bar on top jumps to any screen. Flat sea drawings with a small red boat.">
+<style>
+/*APPCSS*/
+/* --- new in this prototype --- */
+:root { --go: #1c6b3a; --ongo: #fff; }
+:root[data-band="teens"] { --go: #a7e36b; --ongo: #101b2d; }
+:root[data-band="adults"] { --go: #2a6338; }
+.review { padding: 4px 12px; background: #17262f; color: #fff; font: 14px/1.4 system-ui, sans-serif; }
+.review summary { min-height: 44px; } .review summary::after { border-color: #ffd65a; }
+.review .row { padding: 6px 0 10px; } .review label { display: grid; gap: 2px; }
+.review select { min-height: 44px; max-width: calc(100vw - 24px); font-size: 16px; color: #17262f; background: #fff; }
+main { min-height: 100dvh; }
+.between { justify-content: space-between; }
+.tag { display: inline-block; border: 1px solid var(--soft); border-radius: 4px; padding: 1px 7px; color: var(--soft); font-size: calc(var(--u) * .84); }
+/* --z is how much the picture is shrunk: the letters stay as big as they were */
+.sea .lbl, .lbl { font: 700 calc(15px / var(--z, 1)) "Segoe UI", system-ui, sans-serif; fill: var(--ink); text-anchor: middle; }
+.stops { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.stop { grid-template-columns: 56px minmax(0, 1fr) auto; min-height: 76px; padding: 8px 12px; }
+.stop svg { width: 56px; height: 56px; }
+.stop.next { border: 3px solid var(--act); }
+.stop .flag { align-self: center; padding: 3px 10px; border-radius: 999px; background: var(--act); color: var(--on); font-weight: 700; font-size: calc(var(--u) * .86); }
+.stop.done strong::before { content: none; }
+.sea .sm { font-size: calc(13px / var(--z, 1)); } .sea .flat { stroke: none; } .sea .num { font-size: 15px; } .sea .start { text-anchor: start; } .sea .end { text-anchor: end; }
+.halo { paint-order: stroke; stroke: var(--sea); stroke-width: 4px; stroke-linejoin: round; }
+.say { margin: 8px 0 0; min-height: calc(var(--u) * 2.9); }
+/* an exercise: task, picture and buttons on one phone screen; the picture takes what is left */
+.lesson { display: flex; flex-direction: column; } .lesson > * { flex: none; }
+.lesson .try { flex: 1 0 auto; gap: 8px; grid-template: "task" auto "sea" minmax(190px, 1fr) "card" auto / minmax(0, 1fr); align-items: stretch; }
+.try .task { grid-area: task; } .try .task p { margin: 0; } .try .task .soft { margin-bottom: 4px; } .try .task > p:last-child, .try .guide p { font-weight: 600; }
+.try .pic { grid-area: sea; position: relative; max-height: 420px; } .try .sea { position: absolute; inset: 0; height: 100%; } .try .card { grid-area: card; padding: 10px 14px; }
+.try .guide svg { width: 48px; height: 54px; }
+.lesson h1 { margin: 4px 0; } .lesson h1 small { font: 400 var(--u)/1.2 system-ui, sans-serif; color: var(--soft); white-space: nowrap; } .lesson .two { margin: 4px 0 0; } .try .pad { margin: 0 0 8px; } .tag { min-width: 0; } .row.between { flex-wrap: nowrap; } .row.between .row { flex-wrap: nowrap; min-width: 0; }
+/* nothing that appears while you steer may move the buttons under your thumb */
+.lesson #un { width: 100%; margin-bottom: 8px; } .lesson #un[hidden] { display: block !important; visibility: hidden; }
+#help { padding: 4px 10px; } #help:not([hidden]) + .tag { display: none; }
+.try .say { margin: 0 0 8px; }
+.row.between > .btn { white-space: nowrap; flex: none; }
+#gogo { width: 100%; margin-top: 8px; }
+[data-paused] .hand :is(.pad, .speed, .gybe) { display: none; }
+.icon svg { width: 22px; height: 22px; fill: currentColor; }
+.icon { flex: none; width: max(56px, var(--tap)); padding: 0; font-size: 1.5rem; line-height: 1; }
+.turn { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.pad { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 10px 0; }
+.pad .btn { min-height: max(60px, var(--tap)); padding: 6px; line-height: 1.15; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.pad .btn.held { box-shadow: inset 0 0 0 4px var(--hot); }
+.pad.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#pic.turns { touch-action: none; cursor: grab; }
+.btn.no { border: 3px dashed var(--hot); }
+.btn.done { background: var(--go); border-color: var(--go); color: var(--ongo); }
+input[type=range] { width: 100%; min-height: var(--tap); accent-color: var(--act); margin: 0; }
+.meter { height: 14px; border: 2px solid var(--line); border-radius: 7px; overflow: hidden; background: var(--card); }
+.meter i { display: block; height: 100%; width: 0; background: var(--act); }
+.speed { display: grid; grid-template-columns: auto minmax(0, 1fr) 3.4em; gap: 10px; align-items: center; }
+.speed span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.lines { white-space: pre-line; }
+.ring { display: flex; gap: 10px; align-items: center; } .ring svg { width: 34px; height: 34px; flex: none; }
+.card.safe { border: 3px solid var(--hot); }
+.opts { display: grid; gap: 10px; margin: 12px 0; }
+.opt { min-height: var(--tap); padding: 10px 16px; text-align: left; border: max(2px, var(--bw)) solid var(--line); border-radius: var(--rad); background: var(--card); color: var(--ink); }
+.opt.ok { border: 3px solid var(--go); } .opt.no { border: 3px dashed var(--hot); } .opt:disabled { cursor: default; opacity: 1; }
+.can { list-style: none; padding: 0; margin: 0 0 12px; } .can li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.gybe { border: 3px solid var(--hot); border-radius: var(--rad); padding: 8px 10px; margin-bottom: 8px; } .gybe p { margin: 0 0 6px; }
+.gybe .pad { margin: 0; }
+.switch { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 6px; }
+.btn[hidden], .gybe[hidden], [hidden] { display: none !important; }
+.toolrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .toolrow .btn { padding: 4px 14px; min-height: 48px; }
+/* playing: the chart and the buttons are on the screen together */
+.play { display: grid; gap: 8px; grid-template: "sea" minmax(150px, 1fr) "hand" auto / minmax(0, 1fr); height: calc(100dvh - 24px); }
+.play .sea { grid-area: sea; height: 100%; width: 100%; } .play .hand { grid-area: hand; } .play .pad { margin: 6px 0; } .play .say { margin: 0 0 4px; min-height: calc(var(--u) * 2.8); display: flex; align-items: end; }
+:root[data-play] .review { display: none; } :root[data-play] main { padding-top: 12px; padding-bottom: 12px; min-height: 0; }
+@media (orientation: landscape) and (max-height: 560px) {
+  .play { grid-template: "sea hand" 1fr / minmax(0, 1fr) minmax(290px, 1.15fr); }
+  .play .hand { overflow: auto; align-self: stretch; } .play .pad .btn { min-height: 56px; }
+  .lesson .try { grid-template: "sea task" auto "sea card" 1fr / minmax(0, 1fr) minmax(0, 1.1fr); } .try .pic { min-height: min(300px, calc(100dvh - 24px)); max-height: calc(100dvh - 24px); position: sticky; top: 8px; }
+}
+/* short screens: the «why» waits for the explanation, so the buttons stay in view */
+.try .card .why { display: none; }
+@media (max-height: 600px) {
+  .try .task .why { display: none; } .try .card .why { display: block; margin: 0 0 8px; }
+  .lesson { padding-top: 8px; padding-bottom: 8px; } .lesson h1 { margin: 2px 0; font-size: 1.3rem; }
+  .lesson .try { grid-template-rows: auto minmax(130px, 1fr) auto; gap: 6px; } .try .card { padding: 6px 12px; } .try .pad { margin-bottom: 6px; }
+  .try .guide { grid-template-columns: 40px minmax(0, 1fr); } .try .guide svg { width: 40px; height: 45px; } .lesson #un { min-height: 48px; margin-bottom: 4px; }
+}
+@media (orientation: landscape) and (max-height: 400px) { .lesson .try { grid-template-rows: auto 1fr; } .lesson > .row { position: absolute; right: 12px; } .lesson { position: relative; } .lesson h1 { min-height: 56px; padding-right: 300px; display: flex; flex-wrap: wrap; gap: 0 8px; align-items: center; } .try .pic { min-height: 250px; } }
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 561px) { .play { grid-template: "sea hand" minmax(0, 1fr) / minmax(0, 1.5fr) minmax(300px, 1fr); max-height: 720px; gap: 20px; } .play .hand { align-self: center; } .lesson .try .card { align-self: start; } }
+@keyframes flap { from { transform: scaleX(1); } to { transform: scaleX(-1); } }
+.flap { animation: flap .22s alternate infinite; } .puff { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .flap { animation: none !important; } .puff { opacity: 1; } }
+@container (min-width: 688px) { .lesson .try { flex: none; grid-template: "sea task" auto "sea card" 1fr / minmax(0, 1.2fr) minmax(0, 1fr); gap: 12px 20px; } .try .pic { max-height: none; aspect-ratio: 360 / 330; } .stops { grid-template-columns: minmax(0, 1fr); } .home .isles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<details class="review">
+<summary>Πρωτότυπο: πήγαινε σε οθόνη</summary>
+<div class="row">
+<label>Οθόνη <select id="rGo"></select></label>
+<label>Ηλικία <select id="rBand"><option value="kids">8–12</option><option value="teens">13–17</option><option value="adults">18+</option></select></label>
+<label>Κείμενα 8–12 <select id="rBrief"><option value="1">Με λίγα λόγια</option><option value="">Με περισσότερα</option></select></label>
+<label>Πρόοδος <select id="rState"><option value="new">καμία</option><option value="some">στη μέση</option><option value="done">όλα</option></select></label>
+<label>Γράμματα <select id="rSize"><option value="100">κανονικά</option><option value="150">μεγάλα</option><option value="200">διπλά</option></select></label>
+</div>
+<p>Τα κείμενα δεν τα έχει δει προπονητής. Δεν αποθηκεύεται και δεν στέλνεται τίποτα.</p>
+</details>
+<main id="app"></main>
+<script>/*APP*/</script>
+</body>
+</html>
