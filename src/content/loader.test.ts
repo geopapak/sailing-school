@@ -3,7 +3,8 @@ import { createLoader } from './loader';
 import type { Pack } from './types';
 
 const manifest = { 'el/kids/wind': '/content/a.json' };
-const pack: Pack = { schema: 1, locale: 'el', band: 'kids', island: 'wind', concepts: [], lessons: [], questions: [] };
+const game = { review: 'coach', texts: {} } as unknown as Pack['game'];
+const pack: Pack = { schema: 1, locale: 'el', band: 'kids', island: 'wind', concepts: [], lessons: [], questions: [], game };
 const reply = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
 
 test('loads a pack once, also when asked twice at the same time', async () => {
@@ -29,12 +30,22 @@ test('no network is "offline", and a retry can succeed', async () => {
   expect((await load('el', 'kids', 'wind')).status).toBe('ok');
 });
 
+test('a network that never answers is "offline" after a while', async () => {
+  vi.useFakeTimers();
+  const load = createLoader(manifest, () => new Promise(() => undefined), 1000);
+  const waiting = load('el', 'kids', 'wind');
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(await waiting).toEqual({ status: 'offline' });
+  vi.useRealTimers();
+});
+
 test.each<[string, () => Promise<Response>]>([
   ['a missing file', () => reply({}, 404)],
   ['an HTML page', () => Promise.resolve(new Response('<!doctype html>'))],
   ['another band', () => reply({ ...pack, band: 'adults' })],
   ['a newer schema', () => reply({ ...pack, schema: 2 })],
   ['a broken pack', () => reply({ ...pack, questions: 'x' })],
+  ['a pack without its game', () => reply({ ...pack, game: undefined })],
   ['null', () => reply(null)],
 ])('%s is "stale"', async (_name, get) => {
   expect(await createLoader(manifest, get)('el', 'kids', 'wind')).toEqual({ status: 'stale' });

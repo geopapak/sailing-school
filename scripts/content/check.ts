@@ -85,19 +85,19 @@ export function checkContent(root: string): Checked {
             problems.push(`${file}: ${name}: "ok" needs both sailor and coach in reviewedBy`);
         }
         for (const l of data.lessons) {
-          if (band !== 'kids' && l.steps?.some((s) => s.brief))
+          if (band !== 'kids' && l.steps.some((s) => s.brief))
             problems.push(`${file}: lesson ${l.conceptId}: "brief" is only for kids`);
-          if (band === 'kids' && l.steps?.some((s) => !s.brief))
+          if (band !== 'kids' && !l.why) problems.push(`${file}: lesson ${l.conceptId}: needs "why"`);
+          if (band === 'kids' && l.steps.some((s) => !s.brief))
             problems.push(`${file}: lesson ${l.conceptId}: every step needs "brief"`);
         }
-        if (data.game?.brief && band !== 'kids') problems.push(`${file}: game: "brief" is only for kids`);
-        for (const key of Object.keys(data.game?.brief ?? {}))
-          if (!Object.hasOwn(data.game?.texts ?? {}, key)) problems.push(`${file}: game: brief: unknown ${key}`);
+        if (data.game.brief && band !== 'kids') problems.push(`${file}: game: "brief" is only for kids`);
         // The game teaches too: its words need the same two approvals, for every concept it uses.
-        if (data.game?.review === 'ok' && !own.every((c) => c.reviewedBy.includes('sailor') && c.reviewedBy.includes('coach')))
+        if (data.game.review === 'ok' && !own.every((c) => c.reviewedBy.includes('sailor') && c.reviewedBy.includes('coach')))
           problems.push(`${file}: game: "ok" needs both sailor and coach in reviewedBy`);
         for (const q of data.questions) {
           if (q.image && band !== 'kids') problems.push(`${file}: ${q.id}: pictures are only for kids`);
+          if (!q.image && band === 'kids') problems.push(`${file}: ${q.id}: needs a picture`);
           if (questionIds.has(q.id)) problems.push(`${file}: ${q.id}: duplicate id`);
           questionIds.add(q.id);
           const [min, max] = WRONG[band];
@@ -116,15 +116,6 @@ export function checkContent(root: string): Checked {
         packs.push({ schema: 1, locale, band, island, concepts: brief, ...data });
       }
     }
-    for (const island of ISLANDS) {
-      const games = packs.filter((p) => p.locale === locale && p.island === island);
-      if (!games.some((p) => p.game)) continue;
-      const keys = new Set(games.flatMap((p) => Object.keys(p.game?.texts ?? {})));
-      for (const p of games)
-        for (const key of keys)
-          if (!Object.hasOwn(p.game?.texts ?? {}, key))
-            problems.push(`${packKey(locale, p.band, island)}.json: game: missing ${key}`);
-    }
   }
   return { problems, concepts, packs };
 }
@@ -136,7 +127,7 @@ export function checkContent(root: string): Checked {
  */
 export function publicPacks(packs: Pack[]): Pack[] {
   const ready = (p: Pack) =>
-    p.game?.review === 'ok' &&
+    p.game.review === 'ok' &&
     p.concepts.length > 0 &&
     p.concepts.every(
       ({ id }) =>

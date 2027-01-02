@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   EXERCISES,
+  GAME_WORDS,
   ISLANDS,
   PICTURES,
   type Concept,
@@ -46,10 +47,9 @@ const step = z
 const lesson = z.strictObject({
   conceptId,
   title: text,
-  text,
   why: text.optional(),
-  steps: z.array(step).min(1).max(3).optional(),
-  can: text.optional(),
+  steps: z.array(step).min(1).max(3),
+  can: text,
   review,
 }) satisfies z.ZodType<Lesson>;
 const question = z.strictObject({
@@ -57,21 +57,21 @@ const question = z.strictObject({
   conceptId,
   text,
   right: text,
-  rightWhy: text.optional(),
+  rightWhy: text,
   wrong: z.array(z.strictObject({ text, why: text })).min(1),
-  image: z.strictObject({ ask: z.enum(PICTURES), show: z.enum(PICTURES).optional() }).optional(),
+  image: z.strictObject({ ask: z.enum(PICTURES), show: z.enum(PICTURES), say: text.optional() }).optional(),
   review,
 }) satisfies z.ZodType<Question>;
 
 const game = z.strictObject({
   review,
-  texts: z.record(z.string(), text),
-  brief: z.record(z.string(), text).optional(),
+  texts: z.record(z.enum(GAME_WORDS), text), // every word, and no other
+  brief: z.partialRecord(z.enum(GAME_WORDS), text).optional(),
 }) satisfies z.ZodType<GameText>;
 
 export const bandFile = z.strictObject({
   lessons: z.array(lesson),
   questions: z.array(question),
-  game: game.optional(),
+  game,
 });
 export const uiFile = z.record(z.string(), text);

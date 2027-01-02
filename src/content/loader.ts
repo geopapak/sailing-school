@@ -14,23 +14,37 @@ const isPack = (value: unknown, locale: Locale, band: AgeBand, island: IslandId)
     p.locale === locale &&
     p.band === band &&
     p.island === island &&
-    [p.concepts, p.lessons, p.questions].every(Array.isArray)
+    [p.concepts, p.lessons, p.questions].every(Array.isArray) &&
+    typeof p.game?.texts === 'object'
   );
 };
 
+/** Nobody looks at a spinner for longer (our choice, as in S-006). */
+export const PATIENCE = 10_000;
+
 /** Loads packs on demand. Success is kept, failure is not, so a retry can work. */
-export function createLoader(manifest: Manifest, get: (url: string) => Promise<Response> = (url) => fetch(url)) {
+export function createLoader(
+  manifest: Manifest,
+  // Asks the server: «not there», said a moment too early, must not stay in the browser for a year.
+  get: (url: string) => Promise<Response> = (url) => fetch(url, { cache: 'no-cache' }),
+  patience = PATIENCE,
+) {
   const done = new Map<string, Promise<LoadResult>>();
 
   const request = async (url: string, locale: Locale, band: AgeBand, island: IslandId): Promise<LoadResult> => {
-    let body: string;
+    let body: string | null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<never>((_done, fail) => {
+      timer = setTimeout(() => fail(new Error('late')), patience);
+    });
     try {
-      const response = await get(url);
-      if (!response.ok) return { status: 'stale' };
-      body = await response.text();
+      body = await Promise.race([get(url).then((r) => (r.ok ? r.text() : null)), late]);
     } catch {
       return { status: 'offline' };
+    } finally {
+      clearTimeout(timer);
     }
+    if (body === null) return { status: 'stale' };
     try {
       const pack: unknown = JSON.parse(body);
       return isPack(pack, locale, band, island) ? { status: 'ok', pack } : { status: 'stale' };

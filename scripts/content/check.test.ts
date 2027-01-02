@@ -14,13 +14,12 @@ let dir = '';
 beforeEach(() => {
   dir = join(mkdtempSync(join(tmpdir(), 'content-')), 'content');
   cpSync('content', dir, { recursive: true });
-  // A small sample made from the real files: one concept, without a game, whatever the island grows into.
+  // A small sample made from the real files: one concept, whatever the island grows into.
   edit(CONCEPTS, (c) => c.splice(1));
   for (const band of BANDS)
     edit(`el/${band}/wind.json`, (f) => {
       f.lessons = f.lessons.filter((l: any) => l.conceptId === 'wind.direction');
       f.questions = f.questions.filter((q: any) => q.conceptId === 'wind.direction');
-      delete f.game;
     });
 });
 afterEach(() => rmSync(join(dir, '..'), { recursive: true }));
@@ -34,8 +33,7 @@ const approve = () => {
   edit(CONCEPTS, (c) => (c[0].reviewedBy = ['sailor', 'coach']));
   for (const band of BANDS)
     edit(`el/${band}/wind.json`, (f) => {
-      for (const item of [...f.lessons, ...f.questions]) item.review = 'ok';
-      f.game = { review: 'ok', texts: { start: 'Ξεκίνα' } };
+      for (const item of [...f.lessons, ...f.questions, f.game]) item.review = 'ok';
     });
 };
 const addConcept = (id: string, prerequisites: string[]) => {
@@ -63,7 +61,7 @@ test.each<[string, string, (json: any) => void, string]>([
   ['missing explanation', KIDS, (f) => delete f.questions[0].wrong[0].why, 'questions.0.wrong.0.why'],
   ['empty explanation', KIDS, (f) => (f.questions[0].wrong[0].why = ''), 'empty text'],
   ['blank text', KIDS, (f) => (f.lessons[0].title = ' '), 'starts or ends with a space'],
-  ['HTML in text', KIDS, (f) => (f.lessons[0].text = '<b>x</b>'), 'must not contain'],
+  ['HTML in text', KIDS, (f) => (f.lessons[0].can = '<b>x</b>'), 'must not contain'],
   ['empty ui text', 'el/ui.json', (f) => (f.appName = ''), 'appName: empty text'],
   ['text missing for one band', 'el/teens/ui.json', (f) => delete f.home, 'el/teens/ui.json: missing home'],
   ['unknown field', KIDS, (f) => (f.questions[0].extra = 1), 'extra'],
@@ -80,11 +78,17 @@ test.each<[string, string, (json: any) => void, string]>([
   ['four screens in a step', KIDS, (f) => (f.lessons[0].steps = [{ ...STEP, explain: ['α', 'β', 'γ', 'δ'] }]), 'steps.0.explain'],
   ['a step for kids without the short text', KIDS, (f) => (f.lessons[0].steps = [{ ...STEP, brief: undefined }]), 'every step needs "brief"'],
   ['the short text in another band', 'el/teens/wind.json', (f) => (f.lessons[0].steps = [STEP]), '"brief" is only for kids'],
-  ['an unknown picture', KIDS, (f) => (f.questions[0].image = { ask: 'whale' }), 'questions.0.image.ask'],
-  ['a picture in another band', 'el/teens/wind.json', (f) => (f.questions[0].image = { ask: 'flag' }), 'pictures are only for kids'],
-  ['a game in one band only', KIDS, (f) => (f.game = { review: 'coach', texts: { start: 'Πάμε' } }), 'el/teens/wind.json: game: missing start'],
-  ['short game words that match nothing', KIDS, (f) => (f.game = { review: 'coach', texts: {}, brief: { go: 'Πάμε' } }), 'game: brief: unknown go'],
-  ['a game approved without a coach', KIDS, (f) => (f.game = { review: 'ok', texts: { start: 'Πάμε' } }), 'game: "ok" needs both'],
+  ['an unknown picture', KIDS, (f) => (f.questions[0].image.ask = 'whale'), 'questions.0.image.ask'],
+  ['a picture in another band', 'el/teens/wind.json', (f) => (f.questions[0].image = { ask: 'flag', show: 'flag-wind' }), 'pictures are only for kids'],
+  ['a question for kids without a picture', KIDS, (f) => delete f.questions[0].image, 'K1a: needs a picture'],
+  ['a lesson without exercises', KIDS, (f) => delete f.lessons[0].steps, 'lessons.0.steps'],
+  ['a lesson that does not say why', 'el/teens/wind.json', (f) => delete f.lessons[0].why, 'needs "why"'],
+  ['a right answer that is not explained', KIDS, (f) => delete f.questions[0].rightWhy, 'questions.0.rightWhy'],
+  ['an island without a game', KIDS, (f) => delete f.game, 'game: '],
+  ['a missing word of the game', KIDS, (f) => delete f.game.texts.stuck, 'game.texts.stuck'],
+  ['a word of the game that nobody uses', KIDS, (f) => (f.game.texts.go = 'Πάμε'), 'game.texts: '],
+  ['short game words that match nothing', KIDS, (f) => (f.game.brief.go = 'Πάμε'), 'game.brief: '],
+  ['a game approved without a coach', KIDS, (f) => (f.game.review = 'ok'), 'game: "ok" needs both'],
   ['unknown prerequisite', CONCEPTS, (c) => c[0].prerequisites.push('wind.nothing'), 'unknown prerequisite'],
   ['circular prerequisites', CONCEPTS, (c) => c[0].prerequisites.push('wind.direction'), 'circular prerequisites'],
   ['duplicate concept', CONCEPTS, (c) => c.push(c[0]), 'wind.direction: duplicate id'],
@@ -122,12 +126,6 @@ test.each<[string, string, (json: any) => void]>([
   expect(publicPacks(checkContent(dir).packs).map((p) => p.questions.length)).toEqual([4, 4, 4]);
   edit(file, change);
   expect(checkContent(dir).problems).toEqual([]);
-  expect(publicPacks(checkContent(dir).packs)).toEqual([]);
-});
-
-test('an island without the words of its game is not public yet', () => {
-  approve();
-  for (const band of BANDS) edit(`el/${band}/wind.json`, (f) => delete f.game);
   expect(publicPacks(checkContent(dir).packs)).toEqual([]);
 });
 

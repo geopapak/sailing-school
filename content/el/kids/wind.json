@@ -3,7 +3,6 @@
     {
       "conceptId": "wind.direction",
       "title": "Από πού φυσάει",
-      "text": "Ο άνεμος δεν φαίνεται, αλλά αφήνει ίχνη! Κοίτα τη σημαία στη στεριά, κοίτα το νερό, νιώσε τον στο πρόσωπο. Το όνομά του λέει από πού έρχεται.",
       "steps": [
         {
           "exercise": "arrow",
@@ -42,7 +41,6 @@
     {
       "conceptId": "wind.no-go",
       "title": "Η νεκρή ζώνη",
-      "text": "Κανένα ιστιοφόρο δεν πάει κατευθείαν προς τον άνεμο. Το πανί τρεμοπαίζει και το σκάφος σταματά.",
       "steps": [
         {
           "exercise": "circle",
@@ -71,7 +69,6 @@
     {
       "conceptId": "wind.points-of-sail",
       "title": "Οι πλεύσεις",
-      "text": "Το πανί δουλεύει και όταν ο άνεμος δεν έρχεται από πίσω.",
       "steps": [
         {
           "exercise": "harbours",
@@ -102,7 +99,6 @@
     {
       "conceptId": "wind.trim",
       "title": "Ρυθμίζω το πανί",
-      "text": "Το πανί το ρυθμίζεις με ένα σκοινί, τη σκότα. Όρτσα: μαζεμένο. Πλάγια: μισό. Πρίμα: ανοιχτό.",
       "steps": [
         {
           "exercise": "trim",
@@ -158,7 +154,6 @@
     {
       "conceptId": "wind.manoeuvres",
       "title": "Αλλάζω πλευρά",
-      "text": "Για να πας εκεί απ' όπου έρχεται ο άνεμος, κάνε ζιγκ-ζαγκ! Σαν το ποδήλατο στην ανηφόρα.",
       "steps": [
         {
           "exercise": "upwind",
@@ -240,7 +235,8 @@
       ],
       "image": {
         "ask": "compass",
-        "show": "compass-north"
+        "show": "compass-north",
+        "say": "βοριάς"
       },
       "review": "coach"
     },
@@ -276,7 +272,8 @@
       ],
       "image": {
         "ask": "bow-to-wind",
-        "show": "luffing"
+        "show": "luffing",
+        "say": "τρεμοπαίζει"
       },
       "review": "coach"
     },
@@ -294,7 +291,8 @@
       ],
       "image": {
         "ask": "stuck",
-        "show": "stuck-out"
+        "show": "stuck-out",
+        "say": "στρίψε στο πλάι"
       },
       "review": "coach"
     },
@@ -316,7 +314,8 @@
       ],
       "image": {
         "ask": "beam",
-        "show": "beam-name"
+        "show": "beam-name",
+        "say": "από το πλάι: πλάγια"
       },
       "review": "coach"
     },
@@ -334,7 +333,8 @@
       ],
       "image": {
         "ask": "run",
-        "show": "run-name"
+        "show": "run-name",
+        "say": "από πίσω: πρίμα"
       },
       "review": "coach"
     },
@@ -352,7 +352,8 @@
       ],
       "image": {
         "ask": "run-bare",
-        "show": "run-open"
+        "show": "run-open",
+        "say": "ανοιχτό πανί"
       },
       "review": "coach"
     },
@@ -370,7 +371,8 @@
       ],
       "image": {
         "ask": "beam",
-        "show": "beam-eased"
+        "show": "beam-eased",
+        "say": "λασκάρω"
       },
       "review": "coach"
     },
@@ -388,7 +390,8 @@
       ],
       "image": {
         "ask": "run",
-        "show": "turn-then-ease"
+        "show": "turn-then-ease",
+        "say": "στρίψε, μετά λάσκαρε"
       },
       "review": "coach"
     },
@@ -406,7 +409,8 @@
       ],
       "image": {
         "ask": "bow-stern",
-        "show": "tack"
+        "show": "tack",
+        "say": "μπροστά: η πλώρη"
       },
       "review": "coach"
     },
@@ -424,7 +428,8 @@
       ],
       "image": {
         "ask": "boom-over",
-        "show": "duck"
+        "show": "duck",
+        "say": "σκύβω!"
       },
       "review": "coach"
     }
@@ -464,7 +469,44 @@
       "skill.trim": "Ρυθμίζω το πανί",
       "skill.tack": "Κάνω αναστροφή",
       "skill.gybe": "Κάνω ελεγχόμενη υποστροφή",
-      "skill.route": "Ταξιδεύω σε όλη τη διαδρομή"
+      "skill.route": "Ταξιδεύω σε όλη τη διαδρομή",
+      "pic.wind": "Άνεμος",
+      "pic.zone": "Νεκρή ζώνη",
+      "pic.compass": "ΒΑΝΔ",
+      "pic.lighthouse": "φάρος",
+      "pic.rock": "βράχος",
+      "pic.pier": "μόλος",
+      "pic.mill": "μύλος",
+      "pic.bow": "πλώρη",
+      "pic.stern": "πρύμνη",
+      "pic.fast": "η μάτσα περνά απότομα",
+      "pic.boom": "μάτσα: το κοντάρι κάτω από το πανί",
+      "pic.shout": "Υποστροφή!",
+      "pic.close": "όρτσα",
+      "pic.beam": "πλάγια",
+      "pic.broad": "δευτερόπρυμα",
+      "pic.run": "πρίμα",
+      "pic.sail.0": "όρτσα: μαζεμένο",
+      "pic.sail.1": "πλάγια: μισό",
+      "pic.sail.2": "πρίμα: ανοιχτό",
+      "pic.way.0": "προς βορρά",
+      "pic.way.1": "προς βορειοανατολικά",
+      "pic.way.2": "προς ανατολικά",
+      "pic.way.3": "προς νοτιοανατολικά",
+      "pic.way.4": "προς νότο",
+      "pic.way.5": "προς νοτιοδυτικά",
+      "pic.way.6": "προς δυτικά",
+      "pic.way.7": "προς βορειοδυτικά",
+      "alt.arrow": "Ένα βέλος ανέμου στη μέση και τρία σημάδια γύρω του",
+      "alt.circle": "Σκάφος με τον άνεμο από πάνω",
+      "alt.sides": "Σκάφος που στρέφεται, με τον άνεμο από πάνω",
+      "alt.harbours": "Σκάφος στη μέση και λιμάνια γύρω του, με τον άνεμο από πάνω",
+      "alt.trim": "Σκάφος με τον άνεμο από το πλάι. Το πανί ανοίγει και κλείνει",
+      "alt.stop": "Σκάφος στα πρίμα, με τον άνεμο από πίσω",
+      "alt.upwind": "Χάρτης με σκάφος κάτω και σημαδούρα κόντρα στον άνεμο",
+      "alt.compare": "Σκάφος που αλλάζει πλευρά",
+      "alt.calls": "Σκάφος από πίσω. Η μάτσα είναι στο ύψος του κεφαλιού",
+      "alt.game": "Χάρτης με σκάφος, άνεμο και σημαδούρες"
     },
     "brief": {
       "intro.steer": "Στρίψε. Πιάσε δύο σημαδούρες.",
