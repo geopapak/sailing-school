@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Πρωτότυπο: Ο πρώτος γύρος</title>
+<meta name="claude:search" content="Πρωτότυπο παιχνιδιού: ο πρώτος αγωνιστικός γύρος με μικρό ιστιοπλοϊκό, στα ελληνικά. Όρτσα ως τη σημαδούρα, πρίμα πίσω στη γραμμή, σκιά του καλύτερου γύρου, ρεκόρ, και δύο φίλοι με τη σειρά στο ίδιο κινητό. Sailing lap game, ghost, hot seat, WebGL.">
+<style>
+/*BASE*/
+/* The lap */
+.btn.big{padding:8px 30px;font-size:1.15em}
+.btn.o,.who.chip.o{background:#b83a0c;border-color:#b83a0c;color:#fff}.btn.b,.who.chip.b{background:#2456a6;border-color:#2456a6;color:#fff}
+.who{white-space:nowrap}.who i{font-style:normal}.who.o{color:#b83a0c}.who.b{color:#2456a6}.who.chip{padding:6px 16px;border-radius:var(--rad)}
+.card.o{border-top:10px solid #b83a0c}.card.b{border-top:10px solid #2456a6}
+
+.time{font-variant-numeric:tabular-nums;font-weight:800}h1 .time{font-size:1.35em}
+.score{font-size:1.15em;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.score span{font-size:1.5em;font-weight:800;font-variant-numeric:tabular-nums}
+.winds{border:0;padding:0;margin:0 0 10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,4.2em),1fr));gap:6px}.winds legend{font-weight:650;padding:0;margin-bottom:4px}
+.winds label{position:relative;display:block;cursor:pointer}.winds input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.winds span{display:grid;justify-items:center;align-content:center;text-align:center;min-height:var(--tap);padding:6px 2px;background:#fff;border:2px solid var(--line);border-radius:var(--rad);font-size:.84em;line-height:1.25}.winds b{font-size:1.07em}
+.winds input:checked+span{border-color:var(--act);background:#dcecef;box-shadow:inset 0 0 0 1px var(--act)}.winds input:focus-visible+span{outline:3px solid #ffd23c;outline-offset:2px;box-shadow:0 0 0 6px var(--ink)}
+.best{font-variant-numeric:tabular-nums}.best .small{margin:0 0 0 8px;display:inline-block}
+#panel{grid-template-columns:minmax(0,1fr)}.card{min-width:0}.times{overflow-x:auto;margin:0 0 12px}table{width:100%;border-collapse:collapse;font-size:.92em;font-variant-numeric:tabular-nums}th,td{padding:5px 6px;text-align:right;border-bottom:1px solid var(--line)}thead th{white-space:nowrap}td.win{font-weight:750}td.win::before{content:'✓ ';color:var(--act)}tbody th{text-align:left;font-weight:500}thead th{font-weight:650}tbody tr:last-child>*{font-weight:750;border-bottom:0}
+.key i.sh{border-top:5px dotted #7b4a9c;margin-left:8px}.key i.o{border-top-color:#c2410c}.key i.b{border-top:5px dotted #2456a6;margin-left:8px}
+#goal{display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:baseline;padding-bottom:6px}#clock{font-size:24px;line-height:1.2}#gt{grid-column:1/-1}#gap{white-space:nowrap}
+#gap[data-ahead="1"]{color:#b9f2c4}
+#redo,#pause{display:grid;place-items:center}#redo{padding:4px 10px!important}#pause svg{display:none}
+body[data-turn=o] #goal{box-shadow:inset 6px 0 0 #ff7a45}body[data-turn=b] #goal{box-shadow:inset 6px 0 0 #7fb0ff}
+#rel{position:absolute;top:46%;padding:5px 11px;font-size:14px;font-weight:700;pointer-events:none;display:flex;gap:7px;align-items:center;white-space:nowrap}#rel[hidden]{display:none}#rel i{font-style:normal;font-size:18px;line-height:1}#rel[data-side=l]{left:max(10px,env(safe-area-inset-left))}#rel[data-side=r]{right:max(10px,env(safe-area-inset-right))}
+#count{position:absolute;left:50%;top:55%;transform:translateX(-50%);margin:0;padding:0 26px;font-size:64px;line-height:1.35;font-weight:800;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}
+body[data-lefty="1"] .left{left:auto;right:max(12px,env(safe-area-inset-right))}body[data-lefty="1"] #sheetbox,body[data-lefty="1"] #sbtns{right:auto;left:max(12px,env(safe-area-inset-left))}
+@media (max-width:900px) and (min-height:521px){#hint{top:212px;line-height:1.25;padding:6px 12px}}
+@media (max-width:380px){.times table{font-size:14px}.times th,.times td{padding:5px 3px}}
+/* A phone held upright: everything above the horizon, where the mark and the shadow are. */
+@media (max-width:480px) and (min-height:521px){.tools{position:absolute;right:max(10px,env(safe-area-inset-right));top:8px;display:grid;grid-template-columns:1fr 1fr;width:112px}#cam{grid-column:1/-1;order:1}#pause{min-width:0;padding:4px}#redo:not([hidden])~#pause span,#redo[hidden]~#pause svg{display:none}#redo:not([hidden])~#pause svg{display:block}#redo[hidden]~#pause{grid-column:1/-1}#pause{order:-1}#snd{display:none!important}.aw{display:none}.gauges{padding:4px 10px 4px 4px}.gauges>svg{width:78px;height:78px}#goal{margin-top:6px;padding:3px 12px 5px}#clock{font-size:22px;line-height:1.15}#hint{top:158px;padding:5px 14px;line-height:1.3}#redo{min-width:0}#goal{width:min(calc(100% - 120px),264px)}.gauges{min-width:0}}
+@media (max-width:380px) and (min-height:521px){.tools{width:100px}.gauges>svg{width:58px;height:58px}.gauges{gap:6px;padding:4px 6px 4px 4px;font-size:13px}.tools button{font-size:14px;padding:4px 6px}#goal{width:calc(100% - 108px);font-size:14px;padding:5px 8px}#clock{font-size:20px}#goal{gap:0 8px}}
+@media (max-height:520px){#count{font-size:44px;top:34%}#clock{font-size:20px}}
+@media (max-height:520px) and (max-width:759px){#clock{font-size:17px}#goal{gap:0 8px}.tools button{padding:4px 10px;font-size:14px}}
+</style>
+</head>
+<body data-band="teens">
+<header class="review"><b>Πρωτότυπο</b><label>Ηλικία <select id="rBand"><option value="kids">8–12</option><option value="teens">13–17</option><option value="adults">18+</option></select></label><label>Γραφικά <select id="rQ"><option value="low">ελαφριά</option><option value="mid">κανονικά</option><option value="high">πλούσια</option></select></label><span id="fps"></span><span class="long">Δεν το έχει δει προπονητής</span></header>
+<main id="stage">
+<canvas id="sea" tabindex="-1" aria-label="Ο κόλπος σε 3D: το σκάφος σου, η σημαδούρα, η γραμμή και η σκιά"></canvas>
+<!--HUD-->
+<p class="glass" id="count" role="status" hidden></p>
+<div class="glass" id="rel" aria-hidden="true" hidden><i>↑</i><span></span></div>
+<div id="panel"></div>
+</main>
+<script>/*APP*/</script>
+</body>
+</html>
