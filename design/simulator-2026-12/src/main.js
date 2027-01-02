@@ -60,7 +60,7 @@ function pause() {
 }
 function lesson() {
   const t = s.stats, time = Math.max(10, s.t);
-  if (t.slams) return 'slam'; if (t.irons > 5) return 'irons'; if (t.maxHeel * D > 32) return 'heel';
+  if (t.slams) return 'slam'; if (t.irons > 5) return 'irons'; if (t.maxHeel * D > 25) return 'heel';
   if (t.luff / time > 0.22) return 'luff'; if (t.stall / time > 0.22) return 'stall'; return 'good';
 }
 function finish(how) {
@@ -124,8 +124,10 @@ for (const b of document.querySelectorAll('[data-hold]')) { // buttons do what t
   b.onclick = (e) => { if (e.detail === 0) { take(); I[k] = true; setTimeout(() => { I[k] = false; }, 350); } }; // Enter, space or a screen reader
 }
 let px = 0; look(canvas, (e, first) => { if (state !== 'play') return; if (!first) view.turn((e.clientX - px) * 0.006); px = e.clientX; dragging = true; }, () => { dragging = false; });
-for (const b of document.querySelectorAll('[data-hike]')) b.onclick = () => { take(); I.hike = +b.dataset.hike; sync(); };
-$('#pause').onclick = pause; $('#snd').onclick = () => { O.sound = !O.sound; noise.play(O.sound); sync(); heard(); }; $('#cam').onclick = flip;
+/** At the first touch, not at the click: a phone sends no click from a second finger while the first one steers. */
+function tap(b, go) { let done = false; b.addEventListener('pointerdown', (e) => { if (e.button) return; done = true; go(); }); b.onclick = (e) => { if (e.detail && done) { done = false; return; } go(); }; }
+for (const b of document.querySelectorAll('[data-hike]')) tap(b, () => { take(); I.hike = +b.dataset.hike; sync(); });
+$('#pause').onclick = pause; $('#snd').onclick = () => { O.sound = !O.sound; noise.play(O.sound); sync(); heard(); }; tap($('#cam'), flip);
 /** Says if the device really plays, so silence is not a riddle. */
 function heard() {
   if (!O.sound) { say('Ήχος κλειστός.', 1.5); return; }

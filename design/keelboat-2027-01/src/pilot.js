@@ -10,7 +10,7 @@ export function pilot(s, p = { next: 3 }) {
   if (s.mission === 'light' && s.fore === 'jib' && s.want === 'jib' && s.t > 3) acts.push('set:code0');
   if (s.mission === 'asym') { if (s.want !== 'asym' && s.t > 3) { acts.push('set:asym'); next = s.t + 16; } else if (calm && s.fore === 'asym') { acts.push('gybe'); next = s.t + 12; } want = 135; }
   if (s.mission === 'sym') { if (s.want !== 'sym' && s.t > 3) acts.push('set:sym'); want = 165; }
-  if (s.mission === 'broach') want = s.gusts.some((g) => Math.hypot(g.x - s.x, g.y - s.y) < g.r * 1.25) ? 140 : 112;
+  if (s.mission === 'broach') want = s.gusts.some((g) => Math.hypot(g.x - s.x, g.y - s.y) < g.r + 24) ? 140 : 112; // a little before it arrives
   if (s.mission === 'plane') { if (s.want !== 'asym' && s.t > 3) acts.push('set:asym'); want = Math.abs(s.heel) * D > 17 || s.gusts.some((g) => Math.hypot(g.x - s.x, g.y - s.y) < g.r * 1.1) ? K.hot[1] : K.hot[0]; }
   if (mark) {
     const b = norm(Math.atan2(mark[0] - s.x, mark[1] - s.y) - s.wind.dir) * D, a = Math.abs(b), now = Math.sign(s.course);
@@ -26,9 +26,11 @@ export function hands(s, h = { at: 0 }) {
   const d = F.line - lineFor(s.fore, Math.abs(s.aw.angle) * D), busy = s.t < h.at, out = { front: 'me', line: 'sheet', crewGuy: true, acts: [] }; let at = h.at, doing = '';
   const act = (a) => { doing = a; if (!busy) { out.acts.push(a); at = s.t + 0.55; } };
   if (s.set < 1) doing = ''; else if (F.backed) act('release');
-  else if (F.turns < 2) act('turn+');
+  else if (F.jam) act('turn-'); // clear a riding turn
+  else if (F.turns < 3) act('turn+');
+  else if (F.turns > 3 && F.load < 260 && d > 0.05) act('turn-'); // four turns on a slack sheet would ride over each other
   else if (F.turns === 3 && F.load > grips(3) * 0.7) act('turn+'); // a big kite asks for a fourth turn
-  else if (d > (h.in ? 0.01 : 0.05)) { if (F.load < 300) { out.pull = true; doing = 'pull'; } else if (F.turns < 3) act('turn+'); else { out.crank = 7.5 * TICK; doing = 'crank'; } }
-  else if (d < -0.04 || (F.turns < 3 && F.load > 600)) { if (F.turns < 3) act('turn+'); else { out.ease = true; doing = 'ease'; } }
-  return { input: out, h: { at, in: doing === 'pull' || doing === 'crank' || (doing === 'turn+' && d > 0.05), doing } };
+  else if (d > (h.in ? 0.01 : 0.05)) { if (F.load < 300) { out.pull = true; doing = 'pull'; } else { out.crank = 7.5 * TICK; doing = 'crank'; } }
+  else if (d < -0.04) { out.ease = true; doing = 'ease'; }
+  return { input: out, h: { at, in: doing === 'pull' || doing === 'crank' || (/^turn/.test(doing) && d > 0.05), doing } };
 }
