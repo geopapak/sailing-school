@@ -85,6 +85,18 @@ describe('wind game', () => {
     expect(play(s, { steer: 1, sheet: 0 }, 1).heading).toBe(10);
   });
 
+  it('holds the boat at the edge of the map, and lets it turn back', () => {
+    const s = at(wind.create({ band: 'teens', mode: 'full' }, 1), { heading: 55, side: 55, speed: 0.8, boom: idealBoom(55), x: 340, y: 300 });
+    const end = play(s, { steer: 0, sheet: 0 }, 20);
+    expect(end.edge).toBe(true);
+    expect(end.y).toBeGreaterThan(290); // it must not slide into the wind
+    expect(play(end, { steer: -1, sheet: 0 }, 4).x).toBeLessThan(end.x);
+  });
+
+  it('gives no buoy of the first stage to a player who does nothing', () => {
+    for (const band of BANDS) expect(play(wind.create({ band, mode: 'steer' }, 1), { steer: 0, sheet: 0 }, 60).next).toBe(0);
+  });
+
   it('tacks with speed, and shows it', () => {
     const s = at(wind.create({ band: 'teens', mode: 'full' }, 1), { heading: -50, side: -50, speed: 0.8, boom: 12, x: 180, y: 300 });
     const seen: string[] = [];

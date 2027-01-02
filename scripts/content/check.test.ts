@@ -14,6 +14,14 @@ let dir = '';
 beforeEach(() => {
   dir = join(mkdtempSync(join(tmpdir(), 'content-')), 'content');
   cpSync('content', dir, { recursive: true });
+  // A small sample made from the real files: one concept, without a game, whatever the island grows into.
+  edit(CONCEPTS, (c) => c.splice(1));
+  for (const band of BANDS)
+    edit(`el/${band}/wind.json`, (f) => {
+      f.lessons = f.lessons.filter((l: any) => l.conceptId === 'wind.direction');
+      f.questions = f.questions.filter((q: any) => q.conceptId === 'wind.direction');
+      delete f.game;
+    });
 });
 afterEach(() => rmSync(join(dir, '..'), { recursive: true }));
 
@@ -25,7 +33,10 @@ const edit = (file: string, change: (json: any) => void) => {
 const approve = () => {
   edit(CONCEPTS, (c) => (c[0].reviewedBy = ['sailor', 'coach']));
   for (const band of BANDS)
-    edit(`el/${band}/wind.json`, (f) => [...f.lessons, ...f.questions].forEach((item) => (item.review = 'ok')));
+    edit(`el/${band}/wind.json`, (f) => {
+      for (const item of [...f.lessons, ...f.questions]) item.review = 'ok';
+      f.game = { review: 'ok', texts: { start: 'Ξεκίνα' } };
+    });
 };
 const addConcept = (id: string, prerequisites: string[]) => {
   edit(CONCEPTS, (c) => c.push({ ...c[0], id, prerequisites }));
@@ -34,6 +45,14 @@ const addConcept = (id: string, prerequisites: string[]) => {
       f.lessons.push({ ...f.lessons[0], conceptId: id });
       for (const q of f.questions.slice(0, 2)) f.questions.push({ ...q, id: q.id.replace('1', '9'), conceptId: id });
     });
+};
+
+const STEP = {
+  exercise: 'arrow',
+  task: 'Γύρισε το βέλος.',
+  live: { off: 'Όχι ακόμη.' },
+  explain: ['Έτσι.'],
+  brief: { task: 'Γύρισε.', explain: ['Έτσι.'] },
 };
 
 test('the real content has no problems', () => {
@@ -56,6 +75,16 @@ test.each<[string, string, (json: any) => void, string]>([
   ['too few choices', 'el/adults/wind.json', (f) => f.questions[0].wrong.pop(), 'needs 2 to 2 wrong answers'],
   ['equal answers', KIDS, (f) => (f.questions[0].right = 'από τον νότο'), 'two equal answers'],
   ['approval without a coach', KIDS, (f) => (f.questions[0].review = 'ok'), '"ok" needs both sailor and coach'],
+  ['an unknown exercise', KIDS, (f) => (f.lessons[0].steps = [{ ...STEP, exercise: 'fly' }]), 'steps.0.exercise'],
+  ['a state of another exercise', KIDS, (f) => (f.lessons[0].steps = [{ ...STEP, live: { tack: 'x' } }]), 'arrow has no such state'],
+  ['four screens in a step', KIDS, (f) => (f.lessons[0].steps = [{ ...STEP, explain: ['α', 'β', 'γ', 'δ'] }]), 'steps.0.explain'],
+  ['a step for kids without the short text', KIDS, (f) => (f.lessons[0].steps = [{ ...STEP, brief: undefined }]), 'every step needs "brief"'],
+  ['the short text in another band', 'el/teens/wind.json', (f) => (f.lessons[0].steps = [STEP]), '"brief" is only for kids'],
+  ['an unknown picture', KIDS, (f) => (f.questions[0].image = { ask: 'whale' }), 'questions.0.image.ask'],
+  ['a picture in another band', 'el/teens/wind.json', (f) => (f.questions[0].image = { ask: 'flag' }), 'pictures are only for kids'],
+  ['a game in one band only', KIDS, (f) => (f.game = { review: 'coach', texts: { start: 'Πάμε' } }), 'el/teens/wind.json: game: missing start'],
+  ['short game words that match nothing', KIDS, (f) => (f.game = { review: 'coach', texts: {}, brief: { go: 'Πάμε' } }), 'game: brief: unknown go'],
+  ['a game approved without a coach', KIDS, (f) => (f.game = { review: 'ok', texts: { start: 'Πάμε' } }), 'game: "ok" needs both'],
   ['unknown prerequisite', CONCEPTS, (c) => c[0].prerequisites.push('wind.nothing'), 'unknown prerequisite'],
   ['circular prerequisites', CONCEPTS, (c) => c[0].prerequisites.push('wind.direction'), 'circular prerequisites'],
   ['duplicate concept', CONCEPTS, (c) => c.push(c[0]), 'wind.direction: duplicate id'],
@@ -82,12 +111,23 @@ test('reports a long circle of prerequisites without hanging', () => {
   expect(checkContent(dir).problems).toContain('wind.direction: circular prerequisites');
 });
 
-test('public packs keep approved content and drop what depends on unapproved content', () => {
+// S-007, criterion 42: all of the island or nothing, in every band.
+test.each<[string, string, (json: any) => void]>([
+  ['one lesson', KIDS, (f) => (f.lessons[0].review = 'coach')],
+  ['a question too many', 'el/adults/wind.json', (f) => (f.questions[0].review = 'coach')],
+  ['the words of the game', 'el/teens/wind.json', (f) => (f.game.review = 'coach')],
+])('the island stays out of a public build while %s waits for the coach', (_name, file, change) => {
   approve();
   addConcept('wind.second', ['wind.direction']);
   expect(publicPacks(checkContent(dir).packs).map((p) => p.questions.length)).toEqual([4, 4, 4]);
-  edit(KIDS, (f) => (f.lessons[0].review = 'coach'));
+  edit(file, change);
   expect(checkContent(dir).problems).toEqual([]);
+  expect(publicPacks(checkContent(dir).packs)).toEqual([]);
+});
+
+test('an island without the words of its game is not public yet', () => {
+  approve();
+  for (const band of BANDS) edit(`el/${band}/wind.json`, (f) => delete f.game);
   expect(publicPacks(checkContent(dir).packs)).toEqual([]);
 });
 

@@ -84,7 +84,20 @@ export function checkContent(root: string): Checked {
           else if (item.review === 'ok' && !(concept.reviewedBy.includes('sailor') && concept.reviewedBy.includes('coach')))
             problems.push(`${file}: ${name}: "ok" needs both sailor and coach in reviewedBy`);
         }
+        for (const l of data.lessons) {
+          if (band !== 'kids' && l.steps?.some((s) => s.brief))
+            problems.push(`${file}: lesson ${l.conceptId}: "brief" is only for kids`);
+          if (band === 'kids' && l.steps?.some((s) => !s.brief))
+            problems.push(`${file}: lesson ${l.conceptId}: every step needs "brief"`);
+        }
+        if (data.game?.brief && band !== 'kids') problems.push(`${file}: game: "brief" is only for kids`);
+        for (const key of Object.keys(data.game?.brief ?? {}))
+          if (!Object.hasOwn(data.game?.texts ?? {}, key)) problems.push(`${file}: game: brief: unknown ${key}`);
+        // The game teaches too: its words need the same two approvals, for every concept it uses.
+        if (data.game?.review === 'ok' && !own.every((c) => c.reviewedBy.includes('sailor') && c.reviewedBy.includes('coach')))
+          problems.push(`${file}: game: "ok" needs both sailor and coach in reviewedBy`);
         for (const q of data.questions) {
+          if (q.image && band !== 'kids') problems.push(`${file}: ${q.id}: pictures are only for kids`);
           if (questionIds.has(q.id)) problems.push(`${file}: ${q.id}: duplicate id`);
           questionIds.add(q.id);
           const [min, max] = WRONG[band];
@@ -103,40 +116,35 @@ export function checkContent(root: string): Checked {
         packs.push({ schema: 1, locale, band, island, concepts: brief, ...data });
       }
     }
+    for (const island of ISLANDS) {
+      const games = packs.filter((p) => p.locale === locale && p.island === island);
+      if (!games.some((p) => p.game)) continue;
+      const keys = new Set(games.flatMap((p) => Object.keys(p.game?.texts ?? {})));
+      for (const p of games)
+        for (const key of keys)
+          if (!Object.hasOwn(p.game?.texts ?? {}, key))
+            problems.push(`${packKey(locale, p.band, island)}.json: game: missing ${key}`);
+    }
   }
   return { problems, concepts, packs };
 }
 
 /**
- * Public builds: drops everything a coach has not approved. A concept stays only if every
- * band still has its lesson and enough questions, and all its prerequisites stay too.
+ * Public builds: an island is there only when a coach has approved all of it, that is every lesson,
+ * enough questions of every concept and the words of the game, in every band (S-007, criterion 42).
+ * Until then the map says «coming». Questions that still wait are left out.
  */
 export function publicPacks(packs: Pack[]): Pack[] {
-  const ok = packs.map((p) => ({
-    ...p,
-    lessons: p.lessons.filter((l) => l.review === 'ok'),
-    questions: p.questions.filter((q) => q.review === 'ok'),
-  }));
-  const complete = (id: string, island: string) =>
-    ok
-      .filter((p) => p.island === island)
-      .every(
-        (p) =>
-          p.lessons.some((l) => l.conceptId === id) &&
-          p.questions.filter((q) => q.conceptId === id).length >= MIN_QUESTIONS,
-      );
-  const all = new Map(ok.flatMap((p) => p.concepts.map((c) => [c.id, { ...c, island: p.island }] as const)));
-  const kept = new Set([...all.values()].filter((c) => complete(c.id, c.island)).map((c) => c.id));
-  for (let before = -1; before !== kept.size; ) {
-    before = kept.size;
-    for (const id of [...kept]) if (!all.get(id)!.prerequisites.every((p) => kept.has(p))) kept.delete(id);
-  }
-  return ok
-    .map((p) => ({
-      ...p,
-      concepts: p.concepts.filter((c) => kept.has(c.id)),
-      lessons: p.lessons.filter((l) => kept.has(l.conceptId)),
-      questions: p.questions.filter((q) => kept.has(q.conceptId)),
-    }))
-    .filter((p) => p.concepts.length > 0);
+  const ready = (p: Pack) =>
+    p.game?.review === 'ok' &&
+    p.concepts.length > 0 &&
+    p.concepts.every(
+      ({ id }) =>
+        p.lessons.some((l) => l.conceptId === id && l.review === 'ok') &&
+        p.questions.filter((q) => q.conceptId === id && q.review === 'ok').length >= MIN_QUESTIONS,
+    );
+  const waits = new Set(packs.filter((p) => !ready(p)).map((p) => `${p.locale}/${p.island}`));
+  return packs
+    .filter((p) => !waits.has(`${p.locale}/${p.island}`))
+    .map((p) => ({ ...p, questions: p.questions.filter((q) => q.review === 'ok') }));
 }

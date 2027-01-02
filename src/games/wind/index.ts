@@ -25,9 +25,9 @@ const COURSES: Record<AgeBand, Course> = {
   teens: { start: [40, 375, 90], buoys: [[200, 375], [180, 85], [315, 345]], speed: 46, shift: 0 },
   adults: { start: [40, 375, 90], buoys: [[200, 375], [180, 85], [315, 345]], speed: 46, shift: 12 },
 };
-const STEER: Course = { start: [60, 330, 90], buoys: [[280, 330], [90, 200]], speed: 40, shift: 0 };
-/** Headings off the wind for the sail stage: beam reach, close hauled, broad reach. */
-export const TRIM_HEADINGS = [90, 55, 150] as const;
+const STEER: Course = { start: [60, 330, 60], buoys: [[280, 330], [90, 200]], speed: 40, shift: 0 };
+/** Headings off the wind for the sail stage: beam reach, close hauled, run (170°, not dead downwind, so the sail side stays clear). */
+export const TRIM_HEADINGS = [90, 55, 170] as const;
 
 export const BUOY_RADIUS = 24;
 export const EDGE = { left: 14, right: 346, top: 24, bottom: 426 };
@@ -36,6 +36,7 @@ export const STUCK_AFTER = 1.2;
 /** The sail stage counts a trim held still this long. */
 export const HOLD = 1.2;
 const TURN = 75; // degrees per second at speed
+const STEERAGE = 0.35; // from this speed on the rudder bites fully
 const SHEET = 45; // sail degrees per second
 const BOOM_MIN = 8;
 const BOOM_MAX = 85;
@@ -152,7 +153,7 @@ function step(state: WindState, raw: WindInput, dt: number): WindState {
   const wind = c.shift * Math.sin(t / 9 + s.phase);
   let boom = clamp(s.boom + input.sheet * SHEET * dt, BOOM_MIN, BOOM_MAX);
   // The rudder bites with speed, and not at all when the boat stands still.
-  const heading = norm(s.heading + input.steer * TURN * clamp(s.speed / 0.35, 0, 1) * dt);
+  const heading = norm(s.heading + input.steer * TURN * clamp(s.speed / STEERAGE, 0, 1) * dt);
   const a = norm(heading - wind);
   const twa = Math.abs(a);
   if (s.config.mode === 'steer') boom = idealBoom(twa);
@@ -175,8 +176,11 @@ function step(state: WindState, raw: WindInput, dt: number): WindState {
   const r = (heading * Math.PI) / 180;
   const nx = s.x + Math.sin(r) * speed * c.speed * dt;
   const ny = s.y - Math.cos(r) * speed * c.speed * dt;
-  const x = clamp(nx, EDGE.left, EDGE.right);
-  const y = clamp(ny, EDGE.top, EDGE.bottom);
+  // The edge holds the boat where it is. Sliding along it would carry a boat straight into the wind.
+  const edge = nx < EDGE.left || nx > EDGE.right || ny < EDGE.top || ny > EDGE.bottom;
+  const x = edge ? s.x : nx;
+  const y = edge ? s.y : ny;
+  if (edge) speed = Math.min(speed, STEERAGE);
   let { next, shown } = s;
   for (const e of events) if (e === 'tack' || e === 'gybe') shown = show(shown, e);
   let end = {};
@@ -197,7 +201,7 @@ function step(state: WindState, raw: WindInput, dt: number): WindState {
     prep,
     x,
     y,
-    edge: x !== nx || y !== ny,
+    edge,
     stuck: twa < NO_GO && speed < 0.08 ? s.stuck + dt : 0,
     next,
     shown,

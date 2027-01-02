@@ -5,5 +5,33 @@
     "goal": "Βρίσκω από πού έρχεται ο άνεμος με δύο σημάδια",
     "prerequisites": [],
     "reviewedBy": ["sailor"]
+  },
+  {
+    "id": "wind.no-go",
+    "island": "wind",
+    "goal": "Δείχνω τη ζώνη όπου το σκάφος δεν προχωρά με τα πανιά",
+    "prerequisites": ["wind.direction"],
+    "reviewedBy": ["sailor"]
+  },
+  {
+    "id": "wind.points-of-sail",
+    "island": "wind",
+    "goal": "Αναγνωρίζω όρτσα, πλάγια και πρίμα",
+    "prerequisites": ["wind.direction", "wind.no-go"],
+    "reviewedBy": ["sailor"]
+  },
+  {
+    "id": "wind.trim",
+    "island": "wind",
+    "goal": "Μαζεύω ή λασκάρω το πανί ανάλογα με την πλεύση, και ξέρω πώς κόβω ταχύτητα",
+    "prerequisites": ["wind.points-of-sail"],
+    "reviewedBy": ["sailor"]
+  },
+  {
+    "id": "wind.manoeuvres",
+    "island": "wind",
+    "goal": "Ξεχωρίζω αναστροφή από υποστροφή και εξηγώ το ζιγκ-ζαγκ",
+    "prerequisites": ["wind.no-go", "wind.trim"],
+    "reviewedBy": ["sailor"]
   }
 ]

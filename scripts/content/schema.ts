@@ -1,5 +1,15 @@
 import { z } from 'zod';
-import { ISLANDS, type Concept, type Lesson, type Question } from '../../src/content/types.ts';
+import {
+  EXERCISES,
+  ISLANDS,
+  PICTURES,
+  type Concept,
+  type ExerciseId,
+  type GameText,
+  type Lesson,
+  type LessonStep,
+  type Question,
+} from '../../src/content/types.ts';
 
 const text = z
   .string()
@@ -19,15 +29,49 @@ export const concepts = z.array(
   }) satisfies z.ZodType<Concept>,
 );
 
-const lesson = z.strictObject({ conceptId, title: text, text, review }) satisfies z.ZodType<Lesson>;
+const words = { task: text, explain: z.array(text).min(1).max(3), safety: z.array(text).min(1).max(2).optional() };
+const step = z
+  .strictObject({
+    exercise: z.enum(Object.keys(EXERCISES) as ExerciseId[]),
+    ...words,
+    live: z.record(z.string(), text),
+    found: text.optional(),
+    brief: z.strictObject(words).optional(),
+  })
+  .superRefine((s, ctx) => {
+    for (const key of Object.keys(s.live))
+      if (!(EXERCISES[s.exercise] as readonly string[]).includes(key))
+        ctx.addIssue({ code: 'custom', path: ['live', key], message: `${s.exercise} has no such state` });
+  }) satisfies z.ZodType<LessonStep>;
+const lesson = z.strictObject({
+  conceptId,
+  title: text,
+  text,
+  why: text.optional(),
+  steps: z.array(step).min(1).max(3).optional(),
+  can: text.optional(),
+  review,
+}) satisfies z.ZodType<Lesson>;
 const question = z.strictObject({
   id: z.string().regex(/^[A-Z][0-9]+[a-z]$/),
   conceptId,
   text,
   right: text,
+  rightWhy: text.optional(),
   wrong: z.array(z.strictObject({ text, why: text })).min(1),
+  image: z.strictObject({ ask: z.enum(PICTURES), show: z.enum(PICTURES).optional() }).optional(),
   review,
 }) satisfies z.ZodType<Question>;
 
-export const bandFile = z.strictObject({ lessons: z.array(lesson), questions: z.array(question) });
+const game = z.strictObject({
+  review,
+  texts: z.record(z.string(), text),
+  brief: z.record(z.string(), text).optional(),
+}) satisfies z.ZodType<GameText>;
+
+export const bandFile = z.strictObject({
+  lessons: z.array(lesson),
+  questions: z.array(question),
+  game: game.optional(),
+});
 export const uiFile = z.record(z.string(), text);
